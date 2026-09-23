@@ -4,6 +4,8 @@
   margin-bottom: 0;
 
   button {
+    flex: 0 0 6rem;
+    min-width: 0;
     white-space: nowrap;
   }
 }

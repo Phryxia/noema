@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ToolsTab } from './toolsTab'
 import { resolveToolsTab } from './toolsTab'
+import { BiRelationTool } from './biRelation/BiRelationTool'
 import { OrderingTool } from './ordering/OrderingTool'
 import { I18nMappingTool } from './i18n/I18nMappingTool'
 import { JapaneseMappingTool } from './jp/JapaneseMappingTool'
@@ -14,6 +15,7 @@ const TabChoices: Choice<ToolsTab>[] = [
   { label: '순서화', value: 'order' },
   { label: '다국어 매핑', value: 'i18n' },
   { label: '일본어', value: 'jp' },
+  { label: '쌍방관계', value: 'bi-relation' },
 ]
 
 export function ToolsPage(): ReactElement {
@@ -26,6 +28,7 @@ export function ToolsPage(): ReactElement {
       search: (previous) => ({
         ...previous,
         tab: value === 'order' ? undefined : value,
+        q: undefined,
       }),
     })
   }
@@ -40,6 +43,9 @@ export function ToolsPage(): ReactElement {
 }
 
 function renderTool(tab: ToolsTab): ReactElement {
+  if (tab === 'bi-relation') {
+    return <BiRelationTool />
+  }
   if (tab === 'jp') {
     return <JapaneseMappingTool />
   }

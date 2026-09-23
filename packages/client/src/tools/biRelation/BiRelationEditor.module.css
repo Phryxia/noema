@@ -1,0 +1,9 @@
+:global(.pico) .root .actions {
+  flex: 0 0 auto;
+  width: auto;
+  margin-bottom: 0;
+
+  button {
+    white-space: nowrap;
+  }
+}

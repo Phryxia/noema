@@ -3,6 +3,7 @@ import { createAnswerWordIds } from './createAnswerWordIds'
 import { createSource, EXPLORE_SOURCE_PREFIX } from './createSource'
 import { getAnswerMode } from './getAnswerModes'
 import type { AnswerDraft, CommentDraft } from './types'
+import { addInverseNamedAssociations } from '../biRelation/addInverseNamedAssociations'
 import { RELATIONS_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitRequest, awaitTransaction } from '../db/utils'
@@ -34,10 +35,8 @@ export async function submitAnswer({
   sourcePrefix,
 }: SubmitAnswerParams): Promise<number> {
   const answerWordIds = await createAnswerWordIds(answer)
-  await assertNotDuplicateTernaryRelation(
-    question.type,
-    getTernaryWordIds(question, answerWordIds),
-  )
+  const ternaryWords = getTernaryWordIds(question, answerWordIds)
+  await assertNotDuplicateTernaryRelation(question.type, ternaryWords)
 
   const relationId = await reserveRelationId(question.type)
   try {
@@ -57,6 +56,9 @@ export async function submitAnswer({
   } catch (error) {
     await discardReservedRelation(relationId)
     throw error
+  }
+  if (question.type === 'NamedAssociation' && ternaryWords) {
+    await addInverseNamedAssociations(ternaryWords)
   }
   return relationId
 }

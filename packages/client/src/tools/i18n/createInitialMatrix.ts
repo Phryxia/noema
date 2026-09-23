@@ -1,8 +1,7 @@
-const INITIAL_MATRIX_ROWS = 3
-const INITIAL_MATRIX_COLUMNS = 2
+const InitialHeaders = ['한국어', '한글', '영어']
+const INITIAL_DATA_ROWS = 2
 
 export function createInitialMatrix(): string[][] {
-  return Array.from({ length: INITIAL_MATRIX_ROWS }, () =>
-    Array.from({ length: INITIAL_MATRIX_COLUMNS }, () => ''),
-  )
+  const dataRows = Array.from({ length: INITIAL_DATA_ROWS }, () => InitialHeaders.map(() => ''))
+  return [InitialHeaders.slice(), ...dataRows]
 }

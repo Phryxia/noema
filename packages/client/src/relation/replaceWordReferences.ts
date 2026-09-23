@@ -1,3 +1,4 @@
+import { replaceBiRelationWordReferencesIn } from '../biRelation/biRelationTx'
 import { RELATIONS_STORE } from '../db/consts'
 import { awaitRequest } from '../db/utils'
 import { CompoundWordIndexNames, NumericWordIndexNames } from './consts'
@@ -22,6 +23,7 @@ export async function replaceWordReferences(
     replaceIdsInRelation(relation, fromId, toId)
     relationStore.put(relation)
   })
+  await replaceBiRelationWordReferencesIn(transaction, fromId, toId)
 }
 
 async function collectRelations(

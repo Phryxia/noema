@@ -1,4 +1,5 @@
 import {
+  BI_RELATIONS_STORE,
   RECENT_WORDS_STORE,
   RELATIONS_STORE,
   WORD_META_STORE,
@@ -12,6 +13,7 @@ export const WordRewriteStoreNames = [
   WORD_NODES_STORE,
   RECENT_WORDS_STORE,
   RELATIONS_STORE,
+  BI_RELATIONS_STORE,
 ]
 
 export const WORD_SUGGESTION_QUERY_KEY = 'wordSuggestion'

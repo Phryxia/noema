@@ -1,5 +1,5 @@
 export const DB_NAME = 'noema'
-export const DB_VERSION = 14
+export const DB_VERSION = 16
 export const QUESTION_REMOVAL_VERSION = 11
 export const DOCUMENT_TITLE_VERSION = 12
 export const RECENT_TITLE_SENTENCES_VERSION = 14
@@ -16,6 +16,7 @@ export const ANSWER_INDEX = 'answer'
 export const COMMENT_INDEX = 'comment'
 export const DOCUMENT_ID_INDEX = 'documentId'
 export const SENTENCE_ID_INDEX = 'sentenceId'
+export const INVERSE_WORD_ID_INDEX = 'inverseWordId'
 
 export const WORD_META_STORE = 'wordMeta'
 export const WORD_NODES_STORE = 'wordNodes'
@@ -26,6 +27,7 @@ export const DOCUMENTS_STORE = 'documents'
 export const RECENT_DOCUMENTS_STORE = 'recentDocuments'
 export const LEGACY_QUESTIONS_STORE = 'questions'
 export const RELATIONS_STORE = 'relations'
+export const BI_RELATIONS_STORE = 'biRelations'
 export const HOUR_DELTA_STORE = 'hourDelta'
 export const HOUR_ACC_STORE = 'hourAcc'
 export const DAY_DELTA_STORE = 'dayDelta'

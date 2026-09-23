@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { upgradeBackup } from './upgradeBackup'
-import { DB_VERSION } from '../db/consts'
+import { DB_VERSION, RECENT_TITLE_SENTENCES_VERSION } from '../db/consts'
 
 const createdAt = { $date: '2026-07-22T00:00:00.000Z' }
 
@@ -176,6 +176,18 @@ describe('upgradeBackup', () => {
     })
     expect(upgraded.stores.sentences).toEqual([])
     expect(upgraded.stores.relations).toEqual([])
+  })
+
+  it('v14 백업은 데이터를 바꾸지 않고 버전만 올린다', () => {
+    const stores = { relations: [], sentences: [] }
+    const upgraded = upgradeBackup({
+      dbName: 'noema',
+      version: RECENT_TITLE_SENTENCES_VERSION,
+      exportedAt: '',
+      stores,
+    })
+    expect(upgraded.version).toBe(DB_VERSION)
+    expect(upgraded.stores).toEqual(stores)
   })
 
   it('현재 버전 백업은 그대로 둔다', () => {

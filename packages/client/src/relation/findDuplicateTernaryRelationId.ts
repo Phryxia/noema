@@ -9,7 +9,17 @@ export async function findDuplicateTernaryRelationId(
   excludeRelationId?: number,
 ): Promise<number | null> {
   const db = await openNoemaDB()
-  const relationStore = db.transaction(RELATIONS_STORE).objectStore(RELATIONS_STORE)
+  const transaction = db.transaction(RELATIONS_STORE)
+  return findDuplicateTernaryRelationIdIn(transaction, type, words, excludeRelationId)
+}
+
+export async function findDuplicateTernaryRelationIdIn(
+  transaction: IDBTransaction,
+  type: WordRelationType,
+  words: TernaryWords,
+  excludeRelationId?: number,
+): Promise<number | null> {
+  const relationStore = transaction.objectStore(RELATIONS_STORE)
   const candidates = await awaitRequest<WordRelation[]>(
     relationStore.index(WORD1_ID_INDEX).getAll(words.word1Id),
   )

@@ -1,4 +1,5 @@
 import {
+  BI_RELATIONS_STORE,
   DAY_ACC_STORE,
   DAY_DELTA_STORE,
   DB_NAME,
@@ -49,6 +50,7 @@ function createConnection(): Promise<IDBDatabase> {
         case 1:
           createCountLogSchema(db)
       }
+      ensureStores(db)
       ensureIndexes(transaction)
       if (event.oldVersion < QUESTION_REMOVAL_VERSION) {
         removeQuestions(db, transaction)
@@ -120,6 +122,13 @@ function removeQuestions(db: IDBDatabase, transaction: IDBTransaction): void {
     }
     cursor.continue()
   }
+}
+
+function ensureStores(db: IDBDatabase): void {
+  if (db.objectStoreNames.contains(BI_RELATIONS_STORE)) {
+    return
+  }
+  db.createObjectStore(BI_RELATIONS_STORE, { keyPath: 'biRelationId', autoIncrement: true })
 }
 
 function ensureIndexes(transaction: IDBTransaction): void {

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import classnames from 'classnames/bind'
 import { DELETED_LABEL } from '../consts'
 import type { ResolvedRefToken } from '../types'
+import { InverseNote } from '../../biRelation/InverseNote/InverseNote'
 import { DocumentTitleLabel } from '../../document/DocumentTitleLabel/DocumentTitleLabel'
 import { WordLink } from '../../qna/QnaCells'
 import { HighlightedText } from '../../shared/HighlightedText'
@@ -19,9 +20,11 @@ export function WordItem({ token, keyword }: RefLinkProps): ReactElement {
   if (!token.value) {
     return <span className={cx('word', 'muted')}>{DELETED_LABEL}</span>
   }
+  const inverseWords = token.inverses ?? []
   return (
-    <span className={cx('word')}>
+    <span className={cx('word', { italic: inverseWords.length > 0 })}>
       <WordLink word={{ wordId: token.id, value: token.value }} keyword={keyword} />
+      <InverseNote inverseWords={inverseWords} />
     </span>
   )
 }

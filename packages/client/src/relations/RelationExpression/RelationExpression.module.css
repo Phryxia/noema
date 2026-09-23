@@ -17,6 +17,10 @@
   color: var(--pico-muted-color);
 }
 
+.italic {
+  font-style: italic;
+}
+
 .truncated {
   flex: 0 1 auto;
   min-width: 0;

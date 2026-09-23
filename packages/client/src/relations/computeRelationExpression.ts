@@ -106,7 +106,7 @@ function computeTernaryExpression(relation: TernaryWordsRelation): ExpressionTok
   if (relation.type === 'TernaryComposition') {
     return [word3, text(' = '), word1, text(' + '), word2]
   }
-  return [word1, text(' ──'), word3, text('─→ '), word2]
+  return [word1, text(' ──'), relationName(relation.word3Id), text('─→ '), word2]
 }
 
 function toTagTarget(relation: TagRelation): RefToken {
@@ -132,4 +132,8 @@ function text(value: string): ExpressionToken {
 
 function word(wordId: number): ExpressionToken {
   return { kind: 'word', id: wordId }
+}
+
+function relationName(wordId: number): ExpressionToken {
+  return { kind: 'word', id: wordId, isRelationName: true }
 }

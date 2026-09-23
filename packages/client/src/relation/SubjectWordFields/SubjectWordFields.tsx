@@ -66,12 +66,17 @@ export function SubjectWordFields({
     onChange((currentWords) => currentWords.filter((_, wordIndex) => wordIndex !== index))
   }
 
-  function createField(index: number, placeholder: string): ReactElement {
+  function createField(
+    index: number,
+    placeholder: string,
+    hasInverseNote?: boolean,
+  ): ReactElement {
     return (
       <SubjectWordField
         key={index}
         word={words[index]}
         placeholder={placeholders?.[index] ?? placeholder}
+        hasInverseNote={hasInverseNote}
         onChange={(value) => updateWord(index, value)}
         onFocusChange={(isFocused) => handleFocusChange(index, isFocused)}
         onEmptyBackspace={
@@ -95,7 +100,7 @@ export function SubjectWordFields({
       <FieldRow ref={rootRef}>
         {createField(0, '단어 1')}
         <FieldEdge>──</FieldEdge>
-        {createField(2, '관계')}
+        {createField(2, '관계', true)}
         <FieldEdge>──▶</FieldEdge>
         {createField(1, '단어 2')}
       </FieldRow>

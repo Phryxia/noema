@@ -7,6 +7,14 @@
     font-family: var(--font-mono);
   }
 
+  &.italic {
+    font-style: italic;
+
+    .input {
+      font-style: italic;
+    }
+  }
+
   &.inline {
     width: auto;
 

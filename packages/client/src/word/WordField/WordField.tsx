@@ -11,6 +11,7 @@ interface WordFieldProps {
   isEditable: boolean
   placeholder?: string
   isInline?: boolean
+  isItalic?: boolean
   inputRef?: Ref<HTMLInputElement>
   onChange: (value: string) => void
   onEnter?: () => void
@@ -28,6 +29,7 @@ export function WordField({
   isEditable,
   placeholder,
   isInline,
+  isItalic,
   inputRef,
   onChange,
   onEnter,
@@ -79,7 +81,7 @@ export function WordField({
   }
 
   return (
-    <div className={cx('inputWrapper', { inline: isInline })}>
+    <div className={cx('inputWrapper', { inline: isInline, italic: isItalic })}>
       <input
         ref={inputRef}
         className={cx('input')}

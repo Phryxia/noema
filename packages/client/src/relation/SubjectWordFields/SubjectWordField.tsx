@@ -2,6 +2,8 @@ import type { ReactElement } from 'react'
 import { WordField } from '../../word/WordField/WordField'
 import { WordSuggestion } from '../../word/WordSuggestion/WordSuggestion'
 import { useSuggestionFocus } from '../../word/useSuggestionFocus'
+import { InverseNote } from '../../biRelation/InverseNote/InverseNote'
+import { useInverseWords } from '../../biRelation/useInverseWords'
 import { focusNextElement } from '../../utils/focusNextElement'
 import classnames from 'classnames/bind'
 import styles from './SubjectWordFields.module.css'
@@ -11,6 +13,7 @@ const cx = classnames.bind(styles)
 interface SubjectWordFieldProps {
   word: string
   placeholder: string
+  hasInverseNote?: boolean
   onChange: (value: string) => void
   onFocusChange: (isFocused: boolean) => void
   onEmptyBackspace?: () => void
@@ -20,6 +23,7 @@ interface SubjectWordFieldProps {
 export function SubjectWordField({
   word,
   placeholder,
+  hasInverseNote,
   onChange,
   onFocusChange,
   onEmptyBackspace,
@@ -35,6 +39,7 @@ export function SubjectWordField({
     focusField,
     leave,
   } = useSuggestionFocus(onFocusChange)
+  const inverseWords = useInverseWords(word, !!hasInverseNote)
 
   function leaveField(): void {
     leave()
@@ -50,6 +55,7 @@ export function SubjectWordField({
     <WordField
       value={word}
       isEditable
+      isItalic={inverseWords.length > 0}
       placeholder={placeholder}
       onChange={onChange}
       onEnter={leaveField}
@@ -59,7 +65,7 @@ export function SubjectWordField({
   )
 
   return (
-    <div ref={rootRef} onFocus={handleFocus} onBlur={handleBlur}>
+    <div ref={rootRef} className={cx('field')} onFocus={handleFocus} onBlur={handleBlur}>
       {onRandomPick ? (
         <fieldset role="group" className={cx('group')}>
           {wordField}
@@ -76,11 +82,17 @@ export function SubjectWordField({
       ) : (
         wordField
       )}
+      {inverseWords.length > 0 && (
+        <div className={cx('note')}>
+          <InverseNote inverseWords={inverseWords} />
+        </div>
+      )}
       <WordSuggestion
         ref={suggestionRef}
         keyword={word}
         n={16}
         isVisible={isFocused}
+        hasInverseNote={hasInverseNote}
         onSelect={selectSuggestion}
         onExitUp={focusField}
       />

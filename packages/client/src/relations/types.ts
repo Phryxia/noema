@@ -21,11 +21,13 @@ export interface TextToken {
 export interface RefToken {
   kind: RefKind
   id: number
+  isRelationName?: boolean
 }
 
 export interface ResolvedRefToken extends RefToken {
   value: string
   isUntitled?: boolean
+  inverses?: string[]
 }
 
 export type RefKind = 'word' | 'sentence' | 'document'

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactElement, Ref } from 'react'
-import { Link } from '@tanstack/react-router'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { WordSuggestionLabel } from './WordSuggestionLabel'
 import { WORD_SUGGESTION_QUERY_KEY } from '../consts'
 import { deleteWordReplacingReferences } from '../deleteWordReplacingReferences'
 import { deleteWord, getWordsByPrefix } from '../word.service'
@@ -8,6 +8,8 @@ import { invalidateWordAndQnaQueries } from '../utils'
 import { useGuardedWordDeletion } from '../useGuardedWordDeletion'
 import { WordReplaceDialog } from '../WordReplaceDialog/WordReplaceDialog'
 import type { Lexis } from '../types'
+import { getInverseWordMap } from '../../biRelation/biRelation.service'
+import { BI_RELATION_QUERY_KEY } from '../../biRelation/consts'
 import { useThrottledValue } from '../../utils/useThrottledValue'
 import classnames from 'classnames/bind'
 import styles from './WordSuggestion.module.css'
@@ -19,6 +21,7 @@ interface WordSuggestionProps {
   n: number
   isVisible?: boolean
   isDeletable?: boolean
+  hasInverseNote?: boolean
   onSelect?: (word: string) => void
   onExitUp?: () => void
   ref?: Ref<HTMLElement>
@@ -29,6 +32,7 @@ export function WordSuggestion({
   n,
   isVisible = true,
   isDeletable = true,
+  hasInverseNote,
   onSelect,
   onExitUp,
   ref,
@@ -41,6 +45,14 @@ export function WordSuggestion({
     enabled: !!throttledKeyword,
     placeholderData: keepPreviousData,
   })
+  const nodeIds = lexes?.map((lexis) => lexis.nodeId) ?? []
+  const { data: cachedInverseWordMap } = useQuery({
+    queryKey: [BI_RELATION_QUERY_KEY, 'inverseMap', nodeIds],
+    queryFn: () => getInverseWordMap(nodeIds),
+    enabled: !!hasInverseNote && nodeIds.length > 0,
+    retry: false,
+  })
+  const inverseWordMap = hasInverseNote ? cachedInverseWordMap : undefined
   const { mutate: removeWord } = useMutation({
     mutationFn: (lexis: Lexis) => deleteWord(lexis.nodeId),
     meta: { successMessage: '단어를 삭제했습니다' },
@@ -103,7 +115,11 @@ export function WordSuggestion({
         <ul className={cx('list')} onKeyDown={handleListKeyDown}>
           {lexes?.map((lexis) => (
             <li key={lexis.nodeId} className={cx('item')}>
-              <WordSuggestionLabel word={lexis.value} onSelect={onSelect} />
+              <WordSuggestionLabel
+                word={lexis.value}
+                inverseWords={inverseWordMap?.get(lexis.nodeId)}
+                onSelect={onSelect}
+              />
               {isDeletable && (
                 <button
                   type="button"
@@ -118,26 +134,5 @@ export function WordSuggestion({
         </ul>
       </article>
     </div>
-  )
-}
-
-interface WordSuggestionLabelProps {
-  word: string
-  onSelect?: (word: string) => void
-}
-
-function WordSuggestionLabel({ word, onSelect }: WordSuggestionLabelProps): ReactElement {
-  if (onSelect) {
-    return (
-      <button type="button" className={cx('selectButton')} onClick={() => onSelect(word)}>
-        {word}
-      </button>
-    )
-  }
-
-  return (
-    <Link to="/word/$word" params={{ word }}>
-      {word}
-    </Link>
   )
 }

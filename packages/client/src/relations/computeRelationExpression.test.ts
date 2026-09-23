@@ -81,7 +81,7 @@ describe('computeRelationExpression', () => {
     expect(computeRelationExpression({ ...base, type: 'NamedAssociation', ...words })).toEqual([
       word(1),
       text(' ──'),
-      word(3),
+      { ...word(3), isRelationName: true },
       text('─→ '),
       word(2),
     ])

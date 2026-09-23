@@ -1,5 +1,6 @@
 import {
   BI_RELATIONS_STORE,
+  CONCEPT_MAP_REMOVAL_VERSION,
   DAY_ACC_STORE,
   DAY_DELTA_STORE,
   DB_NAME,
@@ -8,6 +9,7 @@ import {
   DOCUMENTS_STORE,
   HOUR_ACC_STORE,
   HOUR_DELTA_STORE,
+  LEGACY_CONCEPT_MAP_POSITIONS_STORE,
   LEGACY_QUESTIONS_STORE,
   QUESTION_REMOVAL_VERSION,
   RECENT_DOCUMENTS_STORE,
@@ -54,6 +56,9 @@ function createConnection(): Promise<IDBDatabase> {
       ensureIndexes(transaction)
       if (event.oldVersion < QUESTION_REMOVAL_VERSION) {
         removeQuestions(db, transaction)
+      }
+      if (event.oldVersion < CONCEPT_MAP_REMOVAL_VERSION) {
+        removeConceptMapPositions(db)
       }
       if (event.oldVersion < DOCUMENT_TITLE_VERSION) {
         void migrateDocumentTitles(transaction)
@@ -121,6 +126,12 @@ function removeQuestions(db: IDBDatabase, transaction: IDBTransaction): void {
       cursor.update(relation)
     }
     cursor.continue()
+  }
+}
+
+function removeConceptMapPositions(db: IDBDatabase): void {
+  if (db.objectStoreNames.contains(LEGACY_CONCEPT_MAP_POSITIONS_STORE)) {
+    db.deleteObjectStore(LEGACY_CONCEPT_MAP_POSITIONS_STORE)
   }
 }
 

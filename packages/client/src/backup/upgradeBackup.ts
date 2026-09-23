@@ -1,7 +1,9 @@
 import {
+  CONCEPT_MAP_REMOVAL_VERSION,
   DB_VERSION,
   DOCUMENT_TITLE_VERSION,
   DOCUMENTS_STORE,
+  LEGACY_CONCEPT_MAP_POSITIONS_STORE,
   LEGACY_QUESTIONS_STORE,
   QUESTION_REMOVAL_VERSION,
   RECENT_DOCUMENTS_STORE,
@@ -40,6 +42,9 @@ export function upgradeBackup(backup: NoemaBackup): NoemaBackup {
   }
   if (backup.version < RECENT_TITLE_SENTENCES_VERSION) {
     mergeTitlesIntoRecentSentences(stores)
+  }
+  if (backup.version < CONCEPT_MAP_REMOVAL_VERSION) {
+    delete stores[LEGACY_CONCEPT_MAP_POSITIONS_STORE]
   }
   return { ...backup, version: DB_VERSION, stores }
 }

@@ -178,16 +178,15 @@ describe('upgradeBackup', () => {
     expect(upgraded.stores.relations).toEqual([])
   })
 
-  it('v14 백업은 데이터를 바꾸지 않고 버전만 올린다', () => {
-    const stores = { relations: [], sentences: [] }
+  it('v14 이후 백업은 conceptMapPositions만 버리고 버전을 올린다', () => {
     const upgraded = upgradeBackup({
       dbName: 'noema',
       version: RECENT_TITLE_SENTENCES_VERSION,
       exportedAt: '',
-      stores,
+      stores: { relations: [], sentences: [], conceptMapPositions: [{ key: 1, value: {} }] },
     })
     expect(upgraded.version).toBe(DB_VERSION)
-    expect(upgraded.stores).toEqual(stores)
+    expect(upgraded.stores).toEqual({ relations: [], sentences: [] })
   })
 
   it('현재 버전 백업은 그대로 둔다', () => {

@@ -1,4 +1,4 @@
-import type { MatrixKeyInput } from './computeMatrixNavigation'
+import type { MatrixKeyInput, MatrixNavigationContext } from './types'
 
 export const Matrix = [
   ['한국어', '영어'],
@@ -22,4 +22,16 @@ export function createSelection(caret: number): {
   selectionEnd: number
 } {
   return { selectionStart: caret, selectionEnd: caret }
+}
+
+export function createContext(
+  overrides?: Partial<MatrixNavigationContext>,
+): MatrixNavigationContext {
+  return {
+    matrix: Matrix,
+    firstRow: 0,
+    isColumnResizable: true,
+    returnColumn: null,
+    ...overrides,
+  }
 }

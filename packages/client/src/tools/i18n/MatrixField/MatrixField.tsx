@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactElement } from 'react'
 import classnames from 'classnames/bind'
-import type { MatrixCellPosition } from './computeMatrixNavigation'
+import type { MatrixCellPosition } from './computeMatrixNavigation/types'
 import { MatrixCell } from './MatrixCell'
 import { MatrixControls } from './MatrixControls'
 import type { MatrixHeaderOption } from './types'
@@ -18,7 +18,12 @@ interface MatrixFieldProps {
 export function MatrixField({ value, header, onChange }: MatrixFieldProps): ReactElement {
   const firstEditableRow = header.isEditable ? 0 : 1
   const gridTemplate = createGridTemplate(value.length, value[0].length, header.isEditable)
-  const { rootRef, handleKeyDown } = useMatrixNavigation(value, firstEditableRow)
+  const { rootRef, handleKeyDown, anchorReturnColumn } = useMatrixNavigation({
+    value,
+    firstEditableRow,
+    isColumnResizable: header.isEditable,
+    onChange,
+  })
 
   function changeCell(position: MatrixCellPosition, cellValue: string): void {
     onChange(applyCellChange(value, position, cellValue))
@@ -38,6 +43,7 @@ export function MatrixField({ value, header, onChange }: MatrixFieldProps): Reac
               placeholder={createCellPlaceholder(header, rowIndex, columnIndex)}
               onChange={changeCell}
               onKeyDown={handleKeyDown}
+              onMouseFocus={anchorReturnColumn}
             />
           )),
         )}

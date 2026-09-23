@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactElement } from 'react'
 import classnames from 'classnames/bind'
-import type { MatrixCellPosition } from './computeMatrixNavigation'
+import type { MatrixCellPosition } from './computeMatrixNavigation/types'
 import { WordField } from '../../../word/WordField/WordField'
 import { WordSuggestion } from '../../../word/WordSuggestion/WordSuggestion'
 import { useSuggestionFocus } from '../../../word/useSuggestionFocus'
@@ -16,6 +16,7 @@ interface MatrixCellProps {
   placeholder?: string
   onChange: (position: MatrixCellPosition, cellValue: string) => void
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>, position: MatrixCellPosition) => void
+  onMouseFocus: (position: MatrixCellPosition) => void
 }
 
 export function MatrixCell({
@@ -26,6 +27,7 @@ export function MatrixCell({
   placeholder,
   onChange,
   onKeyDown,
+  onMouseFocus,
 }: MatrixCellProps): ReactElement {
   const {
     rootRef,
@@ -40,12 +42,24 @@ export function MatrixCell({
   const canSuggest = !isFixedHeader && !!rowIndex
 
   function handleCellKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (event.key === 'ArrowDown' && !event.nativeEvent.isComposing && suggestionRef.current) {
+    if (
+      event.key === 'ArrowDown' &&
+      !event.ctrlKey &&
+      !event.nativeEvent.isComposing &&
+      suggestionRef.current
+    ) {
       event.preventDefault()
       focusSuggestion()
       return
     }
     onKeyDown(event, position)
+  }
+
+  function handleMouseDown(): void {
+    if (isFixedHeader) {
+      return
+    }
+    onMouseFocus(position)
   }
 
   function selectSuggestion(word: string): void {
@@ -60,6 +74,7 @@ export function MatrixCell({
       style={{ gridRow: rowIndex + 3, gridColumn: columnIndex + 3 }}
       onFocus={handleFocus}
       onBlur={handleBlur}
+      onMouseDown={handleMouseDown}
     >
       {isFixedHeader ? (
         <strong className={cx('headerLabel')}>{value}</strong>

@@ -1,5 +1,6 @@
 import { CREATED_AT_INDEX } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
+import { awaitRequest } from '../db/utils'
 import { createRowJudge } from './createRowJudge'
 import type {
   RecentCursor,
@@ -28,14 +29,8 @@ export async function getRecentPage<TEntry, TRow>(
     return { entries: [], nextCursor: null }
   }
   const db = await openNoemaDB()
-  const store = db.transaction(storeName).objectStore(storeName)
-  if (!store.indexNames.contains(CREATED_AT_INDEX)) {
-    throw new Error(
-      `${storeName}에 ${CREATED_AT_INDEX} 인덱스가 없습니다. 열려 있는 DB가 버전 ${db.version}입니다. 이 앱을 띄운 다른 탭을 모두 닫고 새로고침해주세요`,
-    )
-  }
   const page = await readPage(
-    store.index(CREATED_AT_INDEX).openCursor(keyRange, 'prev'),
+    openCreatedAtIndex(db, storeName).openCursor(keyRange, 'prev'),
     start,
     toEntry,
     filter?.accept,
@@ -44,6 +39,23 @@ export async function getRecentPage<TEntry, TRow>(
     return { entries: page.rows as unknown as TEntry[], nextCursor: page.nextCursor }
   }
   return { entries: await hydrate(page.rows), nextCursor: page.nextCursor }
+}
+
+export async function getAllRecentRows<TEntry, TRow>(
+  { storeName, toEntry }: RecentSource<TEntry, TRow>,
+  range: RecentRange,
+): Promise<TRow[]> {
+  const keyRange = createKeyRange(range)
+  if (!keyRange) {
+    return []
+  }
+  const db = await openNoemaDB()
+  const index = openCreatedAtIndex(db, storeName)
+  const [keys, values] = await Promise.all([
+    awaitRequest(index.getAllKeys(keyRange)),
+    awaitRequest(index.getAll(keyRange)),
+  ])
+  return values.map((stored, position) => toEntry(keys[position] as number, stored)).reverse()
 }
 
 export function toRecentEntry(id: number, stored: unknown): RecentEntry {
@@ -59,6 +71,16 @@ function createKeyRange({ since, until }: RecentRange): IDBKeyRange | null {
     return null
   }
   return IDBKeyRange.bound(since, until)
+}
+
+function openCreatedAtIndex(db: IDBDatabase, storeName: string): IDBIndex {
+  const store = db.transaction(storeName).objectStore(storeName)
+  if (!store.indexNames.contains(CREATED_AT_INDEX)) {
+    throw new Error(
+      `${storeName}에 ${CREATED_AT_INDEX} 인덱스가 없습니다. 열려 있는 DB가 버전 ${db.version}입니다. 이 앱을 띄운 다른 탭을 모두 닫고 새로고침해주세요`,
+    )
+  }
+  return store.index(CREATED_AT_INDEX)
 }
 
 interface RecentRowPage<TRow> {

@@ -10,6 +10,17 @@ export interface RangePageParamsInput {
   page?: unknown
 }
 
+export interface KeywordParams {
+  q?: string
+}
+
+export function parseKeywordParams(search: { q?: unknown }): KeywordParams {
+  if (typeof search.q !== 'string' || !search.q) {
+    return {}
+  }
+  return { q: search.q }
+}
+
 export function parseRangePageParams(search: RangePageParamsInput): RangePageParams {
   const params: RangePageParams = {}
   const from = toTimestamp(search.from)

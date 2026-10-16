@@ -3,6 +3,7 @@ import classnames from 'classnames/bind'
 import { SOURCE_PREVIEW_LENGTH, VALUE_PREVIEW_LENGTH } from '../consts'
 import type { RecentEntry } from '../types'
 import { createPreview, formatMinute } from '../utils'
+import { HighlightedText } from '../../shared/HighlightedText'
 import styles from './RecentTable.module.css'
 
 const cx = classnames.bind(styles)
@@ -15,10 +16,16 @@ export interface EntryLinkProps {
 interface RecentTableProps {
   entries: RecentEntry[]
   hasSource: boolean
+  keyword?: string
   EntryLink: ComponentType<EntryLinkProps>
 }
 
-export function RecentTable({ entries, hasSource, EntryLink }: RecentTableProps): ReactElement {
+export function RecentTable({
+  entries,
+  hasSource,
+  keyword,
+  EntryLink,
+}: RecentTableProps): ReactElement {
   return (
     <table className={cx('root')}>
       <thead>
@@ -30,7 +37,13 @@ export function RecentTable({ entries, hasSource, EntryLink }: RecentTableProps)
       </thead>
       <tbody>
         {entries.map((entry) => (
-          <RecentRow key={entry.id} entry={entry} hasSource={hasSource} EntryLink={EntryLink} />
+          <RecentRow
+            key={entry.id}
+            entry={entry}
+            hasSource={hasSource}
+            keyword={keyword}
+            EntryLink={EntryLink}
+          />
         ))}
       </tbody>
     </table>
@@ -40,14 +53,20 @@ export function RecentTable({ entries, hasSource, EntryLink }: RecentTableProps)
 interface RecentRowProps {
   entry: RecentEntry
   hasSource: boolean
+  keyword?: string
   EntryLink: ComponentType<EntryLinkProps>
 }
 
-function RecentRow({ entry, hasSource, EntryLink }: RecentRowProps): ReactElement {
+function RecentRow({ entry, hasSource, keyword, EntryLink }: RecentRowProps): ReactElement {
   return (
     <tr>
       <td className={cx('value')}>
-        <EntryLink entry={entry}>{createPreview(entry.value, VALUE_PREVIEW_LENGTH)}</EntryLink>
+        <EntryLink entry={entry}>
+          <HighlightedText
+            text={createPreview(entry.value, VALUE_PREVIEW_LENGTH)}
+            keyword={keyword}
+          />
+        </EntryLink>
       </td>
       {hasSource && (
         <td className={cx('source')}>

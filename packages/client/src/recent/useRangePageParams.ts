@@ -1,26 +1,30 @@
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { parseRangePageParams } from './parseRangePageParams'
+import { parseKeywordParams, parseRangePageParams } from './parseRangePageParams'
 import type { RecentRange } from './types'
-import { toInclusiveMinuteEnd } from './utils'
+import { createRangeKey, toInclusiveMinuteEnd } from './utils'
 
 interface RangePageNavigation {
   range: RecentRange
   rangeKey: string
+  keyword?: string
   currentPage: number
   goToPage: (page: number) => void
-  search: (range: RecentRange) => void
+  search: (range: RecentRange, keyword?: string) => void
 }
 
 export function useRangePageParams(
   extraSearch?: Record<string, string | undefined>,
 ): RangePageNavigation {
-  const { from, to, page } = parseRangePageParams(useSearch({ strict: false }))
+  const rawSearch = useSearch({ strict: false })
+  const { from, to, page } = parseRangePageParams(rawSearch)
+  const { q } = parseKeywordParams(rawSearch)
   const navigate = useNavigate()
   const [defaultUntil] = useState(() => toInclusiveMinuteEnd(new Date()))
 
   const since = from === undefined ? undefined : new Date(from)
   const until = to === undefined ? defaultUntil : new Date(to)
+  const range: RecentRange = { since, until }
 
   function goToPage(nextPage: number): void {
     navigate({
@@ -29,22 +33,29 @@ export function useRangePageParams(
     })
   }
 
-  function search(nextRange: RecentRange): void {
+  function search(nextRange: RecentRange, keyword?: string): void {
     navigate({
       to: '.',
-      search: (previous) => ({
-        ...previous,
-        from: nextRange.since?.getTime(),
-        to: nextRange.until.getTime(),
-        page: undefined,
-        ...extraSearch,
-      }),
+      search: (previous) => {
+        const next = {
+          ...previous,
+          from: nextRange.since?.getTime(),
+          to: nextRange.until.getTime(),
+          page: undefined,
+          ...extraSearch,
+        }
+        if (keyword === undefined) {
+          return next
+        }
+        return { ...next, q: keyword || undefined }
+      },
     })
   }
 
   return {
-    range: { since, until },
-    rangeKey: `${since?.getTime() ?? 0}-${until.getTime()}`,
+    range,
+    rangeKey: createRangeKey(range),
+    keyword: q,
     currentPage: page ?? 1,
     goToPage,
     search,

@@ -1,7 +1,7 @@
-import type { ComponentType, ReactElement } from 'react'
+import type { ComponentType, ReactElement, ReactNode } from 'react'
 import { PageNavigator } from './PageNavigator'
 import { RangeSearchForm } from './RangeSearchForm'
-import type { RecentFilter, RecentSource } from '../types'
+import type { RecentFilter, RecentRange, RecentSource } from '../types'
 import { useRecentPages } from '../useRecentPages'
 
 interface RecentListSectionProps<TEntry, TRow> {
@@ -10,6 +10,7 @@ interface RecentListSectionProps<TEntry, TRow> {
   Table: ComponentType<{ entries: TEntry[] }>
   filter?: RecentFilter<TRow>
   extraSearch?: Record<string, string | undefined>
+  renderKeywordResults?: (keyword: string, range: RecentRange) => ReactNode
 }
 
 export function RecentListSection<TEntry, TRow>({
@@ -18,10 +19,12 @@ export function RecentListSection<TEntry, TRow>({
   Table,
   filter,
   extraSearch,
+  renderKeywordResults,
 }: RecentListSectionProps<TEntry, TRow>): ReactElement {
   const {
     range,
     rangeKey,
+    keyword,
     entries,
     isPending,
     error,
@@ -35,12 +38,28 @@ export function RecentListSection<TEntry, TRow>({
     filter,
     extraSearch,
   })
+  const formKeyword = renderKeywordResults ? (keyword ?? '') : undefined
 
   return (
     <>
-      <RangeSearchForm key={rangeKey} range={range} onSearch={search} />
-      <RecentContent isPending={isPending} error={error} entries={entries} Table={Table} />
-      <PageNavigator currentPage={currentPage} pagination={pagination} onChange={goToPage} />
+      <RangeSearchForm
+        key={`${rangeKey}|${formKeyword ?? ''}`}
+        range={range}
+        keyword={formKeyword}
+        onSearch={search}
+      />
+      {renderKeywordResults && keyword ? (
+        renderKeywordResults(keyword, range)
+      ) : (
+        <>
+          <RecentContent isPending={isPending} error={error} entries={entries} Table={Table} />
+          <PageNavigator
+            currentPage={currentPage}
+            pagination={pagination}
+            onChange={goToPage}
+          />
+        </>
+      )}
     </>
   )
 }

@@ -10,7 +10,7 @@ export interface PagedState<TEntry> {
 }
 
 interface PagedSectionProps<TEntry> {
-  title: string
+  title?: string
   state: PagedState<TEntry>
   isLoaderVisible: boolean
   emptyMessage?: string
@@ -47,7 +47,7 @@ export function PagedSection<TEntry>({
     }
     return (
       <section>
-        <h3>{title}</h3>
+        {title && <h3>{title}</h3>}
         {header}
         <p>{emptyMessage}</p>
       </section>
@@ -60,7 +60,7 @@ export function PagedSection<TEntry>({
   )
   return (
     <section>
-      <h3>{title}</h3>
+      {title && <h3>{title}</h3>}
       {header}
       {renderTable(pageEntries)}
       <PageNavigator currentPage={currentPage} pagination={pagination} onChange={goToPage} />

@@ -9,7 +9,7 @@ export const RecentDocumentSource: RecentSource = {
   hydrate: replaceValuesWithTitles,
 }
 
-async function replaceValuesWithTitles(entries: RecentEntry[]): Promise<RecentEntry[]> {
+export async function replaceValuesWithTitles(entries: RecentEntry[]): Promise<RecentEntry[]> {
   const titleMap = await resolveDocumentTitleMap(entries.map((entry) => entry.id))
   return entries.map((entry) => ({ ...entry, value: titleMap.get(entry.id) ?? '' }))
 }

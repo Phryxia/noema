@@ -9,12 +9,19 @@ const cx = classnames.bind(styles)
 
 interface RangeSearchFormProps {
   range: RecentRange
-  onSearch: (range: RecentRange) => void
+  keyword?: string
+  onSearch: (range: RecentRange, keyword?: string) => void
 }
 
-export function RangeSearchForm({ range, onSearch }: RangeSearchFormProps): ReactElement {
+export function RangeSearchForm({
+  range,
+  keyword,
+  onSearch,
+}: RangeSearchFormProps): ReactElement {
   const [since, setSince] = useState(range.since ? formatDateTimeLocal(range.since) : '')
   const [until, setUntil] = useState(formatDateTimeLocal(range.until))
+  const [keywordInput, setKeywordInput] = useState(keyword ?? '')
+  const hasKeyword = keyword !== undefined
 
   const sinceDate = parseDateTimeLocal(since)
   const untilDate = parseDateTimeLocal(until)
@@ -26,7 +33,10 @@ export function RangeSearchForm({ range, onSearch }: RangeSearchFormProps): Reac
     if (!untilDate || isReversed) {
       return
     }
-    onSearch({ since: sinceDate, until: toInclusiveMinuteEnd(untilDate) })
+    onSearch(
+      { since: sinceDate, until: toInclusiveMinuteEnd(untilDate) },
+      hasKeyword ? keywordInput : undefined,
+    )
   }
 
   return (
@@ -48,6 +58,16 @@ export function RangeSearchForm({ range, onSearch }: RangeSearchFormProps): Reac
             onChange={(event) => setUntil(event.target.value)}
           />
         </label>
+        {hasKeyword && (
+          <label>
+            키워드
+            <input
+              type="text"
+              value={keywordInput}
+              onChange={(event) => setKeywordInput(event.target.value)}
+            />
+          </label>
+        )}
         <button type="submit" disabled={!isSearchable}>
           검색
         </button>

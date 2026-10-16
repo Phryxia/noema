@@ -18,13 +18,14 @@ interface UseRecentPagesParams<TEntry, TRow> {
 interface RecentPages<TEntry> {
   range: RecentRange
   rangeKey: string
+  keyword?: string
   entries: TEntry[]
   isPending: boolean
   error: Error | null
   currentPage: number
   pagination: Pagination
   goToPage: (page: number) => void
-  search: (range: RecentRange) => void
+  search: (range: RecentRange, keyword?: string) => void
 }
 
 export function useRecentPages<TEntry, TRow>({
@@ -34,7 +35,8 @@ export function useRecentPages<TEntry, TRow>({
   extraSearch,
 }: UseRecentPagesParams<TEntry, TRow>): RecentPages<TEntry> {
   const queryClient = useQueryClient()
-  const { range, rangeKey, currentPage, goToPage, search } = useRangePageParams(extraSearch)
+  const { range, rangeKey, keyword, currentPage, goToPage, search } =
+    useRangePageParams(extraSearch)
   const { exploredFrom, exploredTo, isEndReached, reportEnd } = useExploredRange(
     `${rangeKey}|${filter?.key ?? ''}`,
     currentPage,
@@ -58,6 +60,7 @@ export function useRecentPages<TEntry, TRow>({
   return {
     range,
     rangeKey,
+    keyword,
     entries: data?.entries ?? [],
     isPending,
     error,

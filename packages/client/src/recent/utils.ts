@@ -1,3 +1,4 @@
+import type { RecentRange } from './types'
 import { sliceSafely } from '../utils/sliceSafely'
 
 export function formatDateTimeLocal(date: Date): string {
@@ -20,6 +21,10 @@ export function toInclusiveMinuteEnd(date: Date): Date {
   const end = new Date(date)
   end.setSeconds(59, 999)
   return end
+}
+
+export function createRangeKey({ since, until }: RecentRange): string {
+  return `${since?.getTime() ?? 0}-${until.getTime()}`
 }
 
 export function formatMinute(date: Date): string {

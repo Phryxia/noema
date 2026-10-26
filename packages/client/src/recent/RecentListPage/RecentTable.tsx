@@ -13,19 +13,21 @@ export interface EntryLinkProps {
   children: ReactNode
 }
 
-interface RecentTableProps {
-  entries: RecentEntry[]
+interface RecentTableProps<TEntry extends RecentEntry> {
+  entries: TEntry[]
   hasSource: boolean
   keyword?: string
   EntryLink: ComponentType<EntryLinkProps>
+  renderTrailing?: (entry: TEntry) => ReactNode
 }
 
-export function RecentTable({
+export function RecentTable<TEntry extends RecentEntry>({
   entries,
   hasSource,
   keyword,
   EntryLink,
-}: RecentTableProps): ReactElement {
+  renderTrailing,
+}: RecentTableProps<TEntry>): ReactElement {
   return (
     <table className={cx('root')}>
       <thead>
@@ -43,6 +45,7 @@ export function RecentTable({
             hasSource={hasSource}
             keyword={keyword}
             EntryLink={EntryLink}
+            trailing={renderTrailing?.(entry)}
           />
         ))}
       </tbody>
@@ -55,9 +58,16 @@ interface RecentRowProps {
   hasSource: boolean
   keyword?: string
   EntryLink: ComponentType<EntryLinkProps>
+  trailing?: ReactNode
 }
 
-function RecentRow({ entry, hasSource, keyword, EntryLink }: RecentRowProps): ReactElement {
+function RecentRow({
+  entry,
+  hasSource,
+  keyword,
+  EntryLink,
+  trailing,
+}: RecentRowProps): ReactElement {
   return (
     <tr>
       <td className={cx('value')}>
@@ -67,6 +77,7 @@ function RecentRow({ entry, hasSource, keyword, EntryLink }: RecentRowProps): Re
             keyword={keyword}
           />
         </EntryLink>
+        {trailing}
       </td>
       {hasSource && (
         <td className={cx('source')}>

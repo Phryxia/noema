@@ -1,8 +1,9 @@
 import { computeTitleMatches } from './computeTitleMatches'
 import type { TitleMatches } from './computeTitleMatches'
-import { createKeywordMatcher } from './createKeywordMatcher'
+import { createContentSnippet } from './createContentSnippet'
+import type { DocumentSearchEntry } from './types'
 import { getAllRecentRows } from '../../recent/recent.service'
-import type { RecentEntry, RecentRange } from '../../recent/types'
+import type { RecentRange } from '../../recent/types'
 import { RecentDocumentSource, replaceValuesWithTitles } from '../RecentDocumentSource'
 import { resolveDocumentTitleMap } from '../resolveDocumentTitleMap'
 
@@ -18,8 +19,14 @@ export async function searchDocumentTitles(
 export async function searchDocumentValues(
   range: RecentRange,
   query: string,
-): Promise<RecentEntry[]> {
-  const { checkIsExact } = createKeywordMatcher(query)
+): Promise<DocumentSearchEntry[]> {
   const rows = await getAllRecentRows(RecentDocumentSource, range)
-  return replaceValuesWithTitles(rows.filter((row) => checkIsExact(row.value)))
+  const matched = rows.flatMap((row): DocumentSearchEntry[] => {
+    const snippet = createContentSnippet(row.value, query)
+    if (snippet === null) {
+      return []
+    }
+    return [{ ...row, snippet }]
+  })
+  return replaceValuesWithTitles(matched)
 }

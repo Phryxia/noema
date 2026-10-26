@@ -1,21 +1,25 @@
 import type { TitleMatches } from './computeTitleMatches'
-import type { RecentEntry } from '../../recent/types'
+import type { DocumentSearchEntry } from './types'
 
 export function mergeSearchEntries(
   titleMatches: TitleMatches | undefined,
-  valueMatches: RecentEntry[] | undefined,
-): RecentEntry[] {
-  const ordered = [
+  valueMatches: DocumentSearchEntry[] | undefined,
+): DocumentSearchEntry[] {
+  const ordered: DocumentSearchEntry[] = [
     ...(titleMatches?.exact ?? []),
     ...(valueMatches ?? []),
     ...(titleMatches?.partial ?? []),
   ]
-  const seen = new Set<number>()
-  return ordered.filter((entry) => {
-    if (seen.has(entry.id)) {
-      return false
+  const merged = new Map<number, DocumentSearchEntry>()
+  for (const entry of ordered) {
+    const kept = merged.get(entry.id)
+    if (!kept) {
+      merged.set(entry.id, entry)
+      continue
     }
-    seen.add(entry.id)
-    return true
-  })
+    if (!kept.snippet && entry.snippet) {
+      merged.set(entry.id, { ...kept, snippet: entry.snippet })
+    }
+  }
+  return Array.from(merged.values())
 }

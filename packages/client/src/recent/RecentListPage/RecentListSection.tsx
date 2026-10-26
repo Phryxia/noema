@@ -4,11 +4,17 @@ import { RangeSearchForm } from './RangeSearchForm'
 import type { RecentFilter, RecentRange, RecentSource } from '../types'
 import { useRecentPages } from '../useRecentPages'
 
+export interface ListTableProps<TEntry> {
+  entries: TEntry[]
+  keyword?: string
+}
+
 interface RecentListSectionProps<TEntry, TRow> {
   source: RecentSource<TEntry, TRow>
   queryKeyPrefix: string
-  Table: ComponentType<{ entries: TEntry[] }>
+  Table: ComponentType<ListTableProps<TEntry>>
   filter?: RecentFilter<TRow>
+  createKeywordFilter?: (keyword: string) => RecentFilter<TRow>
   extraSearch?: Record<string, string | undefined>
   renderKeywordResults?: (keyword: string, range: RecentRange) => ReactNode
 }
@@ -18,6 +24,7 @@ export function RecentListSection<TEntry, TRow>({
   queryKeyPrefix,
   Table,
   filter,
+  createKeywordFilter,
   extraSearch,
   renderKeywordResults,
 }: RecentListSectionProps<TEntry, TRow>): ReactElement {
@@ -36,9 +43,12 @@ export function RecentListSection<TEntry, TRow>({
     source,
     queryKeyPrefix,
     filter,
+    createKeywordFilter,
     extraSearch,
   })
-  const formKeyword = renderKeywordResults ? (keyword ?? '') : undefined
+  const hasKeywordField = !!renderKeywordResults || !!createKeywordFilter
+  const formKeyword = hasKeywordField ? (keyword ?? '') : undefined
+  const tableKeyword = createKeywordFilter ? keyword : undefined
 
   return (
     <>
@@ -52,7 +62,13 @@ export function RecentListSection<TEntry, TRow>({
         renderKeywordResults(keyword, range)
       ) : (
         <>
-          <RecentContent isPending={isPending} error={error} entries={entries} Table={Table} />
+          <RecentContent
+            isPending={isPending}
+            error={error}
+            entries={entries}
+            keyword={tableKeyword}
+            Table={Table}
+          />
           <PageNavigator
             currentPage={currentPage}
             pagination={pagination}
@@ -68,13 +84,15 @@ interface RecentContentProps<TEntry> {
   isPending: boolean
   error: Error | null
   entries: TEntry[]
-  Table: ComponentType<{ entries: TEntry[] }>
+  keyword?: string
+  Table: ComponentType<ListTableProps<TEntry>>
 }
 
 function RecentContent<TEntry>({
   isPending,
   error,
   entries,
+  keyword,
   Table,
 }: RecentContentProps<TEntry>): ReactElement {
   if (isPending) {
@@ -84,7 +102,7 @@ function RecentContent<TEntry>({
     return <p role="alert">목록을 불러오지 못했습니다. {error.message}</p>
   }
   if (!entries.length) {
-    return <p>해당 범위에 아무것도 없습니다</p>
+    return <p>{keyword ? '일치하는 내용이 없습니다.' : '해당 범위에 아무것도 없습니다'}</p>
   }
-  return <Table entries={entries} />
+  return <Table entries={entries} keyword={keyword} />
 }

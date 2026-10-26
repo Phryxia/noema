@@ -1,10 +1,14 @@
 import type { ReactElement } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { SENTENCES_STORE } from '../db/consts'
-import { RECENT_SENTENCE_PAGES_QUERY_KEY } from '../recent/consts'
-import { parseRangePageParams } from '../recent/parseRangePageParams'
+import { RECENT_SENTENCE_PAGES_QUERY_KEY, VALUE_PREVIEW_LENGTH } from '../recent/consts'
+import { createKeywordPreview } from '../recent/createKeywordPreview'
+import { createValueFilter } from '../recent/createValueFilter'
+import { parseKeywordParams, parseRangePageParams } from '../recent/parseRangePageParams'
+import type { KeywordParams, RangePageParams } from '../recent/parseRangePageParams'
 import { toRecentEntry } from '../recent/recent.service'
 import { RecentListPage } from '../recent/RecentListPage/RecentListPage'
+import type { ListTableProps } from '../recent/RecentListPage/RecentListSection'
 import { RecentTable } from '../recent/RecentListPage/RecentTable'
 import type { EntryLinkProps } from '../recent/RecentListPage/RecentTable'
 import type { RecentEntry, RecentSource } from '../recent/types'
@@ -12,9 +16,15 @@ import type { RecentEntry, RecentSource } from '../recent/types'
 const SentenceSource: RecentSource = { storeName: SENTENCES_STORE, toEntry: toRecentEntry }
 
 export const Route = createFileRoute('/recent/sentences')({
-  validateSearch: parseRangePageParams,
+  validateSearch: parseSentenceListParams,
   component: RecentSentencesPage,
 })
+
+function parseSentenceListParams(
+  search: Record<string, unknown>,
+): RangePageParams & KeywordParams {
+  return { ...parseRangePageParams(search), ...parseKeywordParams(search) }
+}
 
 function RecentSentencesPage(): ReactElement {
   return (
@@ -23,12 +33,25 @@ function RecentSentencesPage(): ReactElement {
       source={SentenceSource}
       queryKeyPrefix={RECENT_SENTENCE_PAGES_QUERY_KEY}
       Table={SentenceTable}
+      createKeywordFilter={createValueFilter}
     />
   )
 }
 
-function SentenceTable({ entries }: { entries: RecentEntry[] }): ReactElement {
-  return <RecentTable entries={entries} hasSource EntryLink={SentenceEntryLink} />
+function SentenceTable({ entries, keyword }: ListTableProps<RecentEntry>): ReactElement {
+  return (
+    <RecentTable
+      entries={entries}
+      hasSource
+      keyword={keyword}
+      EntryLink={SentenceEntryLink}
+      createValuePreview={createSentencePreview}
+    />
+  )
+}
+
+function createSentencePreview(value: string, keyword?: string): string {
+  return createKeywordPreview(value, keyword, VALUE_PREVIEW_LENGTH)
 }
 
 function SentenceEntryLink({ entry, children }: EntryLinkProps): ReactElement {

@@ -12,6 +12,7 @@ interface UseRecentPagesParams<TEntry, TRow> {
   source: RecentSource<TEntry, TRow>
   queryKeyPrefix: string
   filter?: RecentFilter<TRow>
+  createKeywordFilter?: (keyword: string) => RecentFilter<TRow>
   extraSearch?: Record<string, string | undefined>
 }
 
@@ -31,12 +32,14 @@ interface RecentPages<TEntry> {
 export function useRecentPages<TEntry, TRow>({
   source,
   queryKeyPrefix,
-  filter,
+  filter: baseFilter,
+  createKeywordFilter,
   extraSearch,
 }: UseRecentPagesParams<TEntry, TRow>): RecentPages<TEntry> {
   const queryClient = useQueryClient()
   const { range, rangeKey, keyword, currentPage, goToPage, search } =
     useRangePageParams(extraSearch)
+  const filter = resolveFilter(baseFilter, createKeywordFilter, keyword)
   const { exploredFrom, exploredTo, isEndReached, reportEnd } = useExploredRange(
     `${rangeKey}|${filter?.key ?? ''}`,
     currentPage,
@@ -69,4 +72,15 @@ export function useRecentPages<TEntry, TRow>({
     goToPage,
     search,
   }
+}
+
+function resolveFilter<TRow>(
+  baseFilter: RecentFilter<TRow> | undefined,
+  createKeywordFilter: ((keyword: string) => RecentFilter<TRow>) | undefined,
+  keyword: string | undefined,
+): RecentFilter<TRow> | undefined {
+  if (!keyword || !createKeywordFilter) {
+    return baseFilter
+  }
+  return createKeywordFilter(keyword)
 }

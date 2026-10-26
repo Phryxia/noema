@@ -1,12 +1,14 @@
 import type { ComponentType, ReactElement, ReactNode } from 'react'
 import { RecentListSection } from './RecentListSection'
-import type { RecentRange, RecentSource } from '../types'
+import type { ListTableProps } from './RecentListSection'
+import type { RecentFilter, RecentRange, RecentSource } from '../types'
 
 interface RecentListPageProps<TEntry, TRow> {
   title: string
   source: RecentSource<TEntry, TRow>
   queryKeyPrefix: string
-  Table: ComponentType<{ entries: TEntry[] }>
+  Table: ComponentType<ListTableProps<TEntry>>
+  createKeywordFilter?: (keyword: string) => RecentFilter<TRow>
   renderKeywordResults?: (keyword: string, range: RecentRange) => ReactNode
 }
 
@@ -15,6 +17,7 @@ export function RecentListPage<TEntry, TRow>({
   source,
   queryKeyPrefix,
   Table,
+  createKeywordFilter,
   renderKeywordResults,
 }: RecentListPageProps<TEntry, TRow>): ReactElement {
   return (
@@ -24,6 +27,7 @@ export function RecentListPage<TEntry, TRow>({
         source={source}
         queryKeyPrefix={queryKeyPrefix}
         Table={Table}
+        createKeywordFilter={createKeywordFilter}
         renderKeywordResults={renderKeywordResults}
       />
     </article>

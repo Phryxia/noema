@@ -18,6 +18,7 @@ interface RecentTableProps<TEntry extends RecentEntry> {
   hasSource: boolean
   keyword?: string
   EntryLink: ComponentType<EntryLinkProps>
+  createValuePreview?: (value: string, keyword?: string) => string
   renderTrailing?: (entry: TEntry) => ReactNode
 }
 
@@ -26,6 +27,7 @@ export function RecentTable<TEntry extends RecentEntry>({
   hasSource,
   keyword,
   EntryLink,
+  createValuePreview = createDefaultValuePreview,
   renderTrailing,
 }: RecentTableProps<TEntry>): ReactElement {
   return (
@@ -45,6 +47,7 @@ export function RecentTable<TEntry extends RecentEntry>({
             hasSource={hasSource}
             keyword={keyword}
             EntryLink={EntryLink}
+            preview={createValuePreview(entry.value, keyword)}
             trailing={renderTrailing?.(entry)}
           />
         ))}
@@ -53,11 +56,16 @@ export function RecentTable<TEntry extends RecentEntry>({
   )
 }
 
+function createDefaultValuePreview(value: string): string {
+  return createPreview(value, VALUE_PREVIEW_LENGTH)
+}
+
 interface RecentRowProps {
   entry: RecentEntry
   hasSource: boolean
   keyword?: string
   EntryLink: ComponentType<EntryLinkProps>
+  preview: string
   trailing?: ReactNode
 }
 
@@ -66,16 +74,14 @@ function RecentRow({
   hasSource,
   keyword,
   EntryLink,
+  preview,
   trailing,
 }: RecentRowProps): ReactElement {
   return (
     <tr>
       <td className={cx('value')}>
         <EntryLink entry={entry}>
-          <HighlightedText
-            text={createPreview(entry.value, VALUE_PREVIEW_LENGTH)}
-            keyword={keyword}
-          />
+          <HighlightedText text={preview} keyword={keyword} />
         </EntryLink>
         {trailing}
       </td>

@@ -64,7 +64,7 @@ conditional 빌드는 selector 앞에 `.pico`가 붙어 specificity가 한 단�
 - **표 행을 링크로**: `RelationRow`(행 클릭으로 개별 관계 이동, `closest('a')`면 링크에 양보). 행 색조는 `getRowToneClassName`(`success`/`warning`/`error`, `shared/RowTone.module.css`). pico가 `td`에 배경을 주므로 `.tone td`에 `color-mix`로 칠한다.
 - **배치 결과 색 규약**: 성공 초록(`success`), 중복 주황(`warning`), 실패 빨강(`error`). 라벨은 `relation/batch/getOutcomeLabel.ts`. 단어 추출·태그의 `중복`은 "단어가 이미 있다"는 뜻이라 배치 모드의 관계 중복과 의미가 다르다(`tag/getTagOutcomeLabel.ts`).
 - **부분 강조**: `shared/HighlightedText`(`text.split(keyword)` 사이에 `mark`).
-- **결과 대화상자**: `shared/ResultDialog`(`dialog open` + `article` + 값/결과 표). 결과 0건이면 띄우지 않는다.
+- **대화상자**: `shared/Dialog`(`dialog open` + `article` + `h3` + children + `footer` 버튼). `confirmLabel`/`onConfirm`만 주면 버튼 하나, `cancelLabel`/`onCancel`을 더하면 취소 + 확인. 열리면 첫 포커스 요소로 포커스가 가고, ESC/Enter release로 닫힌다. 키 규칙은 [입력-포커스참고](./입력-포커스참고.md#키-이벤트). 값/결과 표가 있는 결과 모달은 `shared/ResultDialog`이며 결과 0건이면 띄우지 않는다.
 - **페이지 단위 목록**: 커서 페이징은 `recent/RecentListPage/RecentListSection`(기간 폼 + 표 + `PageNavigator`, `RecentFilter`로 행 필터), 메모리 페이징은 `shared/PagedSection`(`header`로 제목 아래에 컨트롤을 끼우고 `resetKey`로 1페이지 복귀. `title`을 빼면 `h3` 없이 표와 네비게이터만 그린다).
 - **쌍 관계 표/페이지**: `relation/PairTable`(열 주입, `renderAction`으로 `날짜` 오른쪽에 버튼 열), `relation/PairRelationPage`(라벨된 참조 줄 주입). 문장 추출·단어 추출·태그가 공유한다. 행 클릭 이동(`RelationRow`)은 `closest('a, button')`이면 양보하므로 셀 안 버튼은 `stopPropagation` 없이 둔다. 셀 버튼 스타일은 `PairTable.module.css`의 `.action button`(여백·테두리 없는 `x`).
 - **단어 입력 + 자동완성**: `WordField` + `WordSuggestion` + `useSuggestionFocus`. 규칙은 [입력-포커스참고](./입력-포커스참고.md).
@@ -74,7 +74,7 @@ conditional 빌드는 selector 앞에 `.pico`가 붙어 specificity가 한 단�
 
 # 공용 컴포넌트 위치
 
-`shared/`에는 `HighlightedText`, `MarkdownPreview`(markdown-it + KaTeX, [다이어리](../기능/다이어리.md)), `PagedSection`, `RadioGroup`, `ResultDialog`, `TypeFilterField`, `getRowToneClassName`, `RowTone.module.css`, `types.ts`(`Option<T>`)가 있다.
+`shared/`에는 `Dialog`(+`useDialogKeys`, `useDialogFocus`), `HighlightedText`, `MarkdownPreview`(markdown-it + KaTeX, [다이어리](../기능/다이어리.md)), `PagedSection`, `RadioGroup`, `ResultDialog`, `TypeFilterField`, `getRowToneClassName`, `RowTone.module.css`, `types.ts`(`Option<T>`)가 있다.
 `utils/`에는 `focusFirstElement`, `focusNextElement`, `consts.ts`(`FOCUSABLE_SELECTOR`), `useThrottledValue`, `getErrorMessage`, `sliceSafely`, `computeCartesianProduct`가 있다.
 `writer/`에는 `WhitespaceEcho`, `SourceField`, `WriterActions`, `insertTabIfPressed`, `useWriterForm`이 있다.
 `Badge`/`Chip` 같은 범용 뱃지 컴포넌트는 없다. 뱃지 모양이 필요하면 `fieldset[role=group]` 조합을 쓴다.

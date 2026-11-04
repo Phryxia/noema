@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { WordField } from '../WordField/WordField'
 import { WordSuggestion } from '../WordSuggestion/WordSuggestion'
 import { useSuggestionFocus } from '../useSuggestionFocus'
+import { Dialog } from '../../shared/Dialog/Dialog'
 
 interface WordReplaceDialogProps {
   word: string
@@ -24,17 +25,22 @@ export function WordReplaceDialog({
     handleBlur,
     focusSuggestion,
     focusField,
-  } = useSuggestionFocus<HTMLElement>()
+  } = useSuggestionFocus()
   const canReplace = !!value && value !== word
 
   return (
-    <dialog open>
-      <article ref={rootRef} onFocus={handleFocus} onBlur={handleBlur}>
-        <h3>참조된 단어 삭제</h3>
-        <p>
-          '{word}'를 참조하는 관계가 있습니다. 참조를 대체할 단어를 입력하거나 삭제를
-          취소하세요.
-        </p>
+    <Dialog
+      title="참조된 단어 삭제"
+      cancelLabel="취소"
+      confirmLabel="교체 후 삭제"
+      isConfirmDisabled={!canReplace}
+      onCancel={onCancel}
+      onConfirm={() => onReplace(value)}
+    >
+      <p>
+        '{word}'를 참조하는 관계가 있습니다. 참조를 대체할 단어를 입력하거나 삭제를 취소하세요.
+      </p>
+      <div ref={rootRef} onFocus={handleFocus} onBlur={handleBlur}>
         <WordField
           value={value}
           isEditable
@@ -51,15 +57,7 @@ export function WordReplaceDialog({
           onSelect={setValue}
           onExitUp={focusField}
         />
-        <footer>
-          <button type="button" className="secondary" onClick={onCancel}>
-            취소
-          </button>
-          <button type="button" disabled={!canReplace} onClick={() => onReplace(value)}>
-            교체 후 삭제
-          </button>
-        </footer>
-      </article>
-    </dialog>
+      </div>
+    </Dialog>
   )
 }

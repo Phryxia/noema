@@ -37,6 +37,7 @@
 | 쌍방관계, 역관계, 관계 짓기 역방향 자동 생성, `?tab=bi-relation` | [쌍방관계](./기능/쌍방관계.md) | `biRelation/`, `tools/biRelation/` |
 | `/settings`, 내보내기·가져오기, 백업 형식 | [설정-백업](./기능/설정-백업.md) | `backup/` |
 | 헤더·nav, 라우트 목록, 토스트, PWA·SW, gh-page 배포 | [앱-셸](./기능/앱-셸.md) | `routes/__root.tsx`, `toast/`, `main.tsx` |
+| 탭 간 동기화, `BroadcastChannel`, `invalidateAcrossTabs`, `changedConcern`, 다른 탭 변경 토스트 | [탭-동기화](./기능/탭-동기화.md) | `query/` |
 
 공용 부품(`shared/`, `utils/`)의 목록은 [참고/UI개발참고](./참고/UI개발참고.md#공용-컴포넌트-위치)와 [참고/입력-포커스참고](./참고/입력-포커스참고.md#공용-부품)에 있다.
 

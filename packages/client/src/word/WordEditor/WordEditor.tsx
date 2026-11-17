@@ -48,6 +48,7 @@ export function WordEditor({
     deleteItem,
     deleteSuccessMessage: '단어를 삭제했습니다',
     invalidateQueries: invalidateWordAndQnaQueries,
+    changedConcern: 'word',
     onDeleted,
   })
   const { pendingWord, requestDelete, cancelReplace, confirmReplace } = useGuardedWordDeletion(

@@ -41,6 +41,7 @@ export function WordExtractor({ sentence, onClose }: WordExtractorProps): ReactE
         sentence.sentenceId,
         cards.map((card) => card.value),
       ),
+    meta: { changedConcern: 'word' },
     onSuccess: (entries) => {
       setResults(entries)
       invalidateRelationQueries(queryClient)

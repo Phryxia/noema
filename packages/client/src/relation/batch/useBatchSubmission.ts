@@ -19,6 +19,7 @@ export function useBatchSubmission<TInput>(
 
   const { mutate: submit, isPending: isSubmitting } = useMutation({
     mutationFn: submitEntries,
+    meta: { changedConcern: 'relation' },
     onMutate: () => setResults(null),
     onSuccess: (entries) => {
       setResults(entries)

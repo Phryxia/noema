@@ -32,6 +32,7 @@ export function SentenceExtractor({ document }: SentenceExtractorProps): ReactEl
         document.documentId,
         cards.map((card) => card.value),
       ),
+    meta: { changedConcern: 'sentence' },
     onSuccess: (count) => {
       toast(`문장 ${count}개를 저장했습니다`, 'success')
       invalidateRelationQueries(queryClient)

@@ -55,6 +55,7 @@ export function SentenceWriter({
     deleteItem: sentence ? (): Promise<void> => deleteSentence(sentence.sentenceId) : undefined,
     deleteSuccessMessage: '문장을 삭제했습니다',
     invalidateQueries: invalidateRelationQueries,
+    changedConcern: 'sentence',
     onSaved: showResults,
     onDeleted: onDelete,
   })

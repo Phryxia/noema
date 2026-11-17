@@ -33,6 +33,7 @@ export function useI18nMappingTool(options: MappingToolOptions): I18nMappingTool
   const { mutate, isPending: isSubmitting } = useMutation({
     mutationFn: (submittedMatrix: string[][]) =>
       submitI18nMapping(submittedMatrix, options.columnPairs),
+    meta: { changedConcern: 'relation' },
     onSuccess: (mappingResult) => {
       invalidateRelationQueries(queryClient)
       setMatrix(options.createInitialMatrix())

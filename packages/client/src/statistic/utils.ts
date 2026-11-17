@@ -1,11 +1,12 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { getBinDate, shiftBin } from '../db/countLog/binning'
 import type { TimeUnit } from '../db/countLog/types'
+import { invalidateAcrossTabs } from '../query/invalidateAcrossTabs'
 import { BinCounts, COUNT_LOGS_QUERY_KEY, TOTALS_QUERY_KEY } from './consts'
 
 export function invalidateStatisticQueries(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: [TOTALS_QUERY_KEY] })
-  queryClient.invalidateQueries({ queryKey: [COUNT_LOGS_QUERY_KEY] })
+  invalidateAcrossTabs(queryClient, TOTALS_QUERY_KEY)
+  invalidateAcrossTabs(queryClient, COUNT_LOGS_QUERY_KEY)
 }
 
 export function createBins(unit: TimeUnit, now: Date): Date[] {

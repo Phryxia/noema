@@ -31,7 +31,7 @@ export function WordWriter({ isEditable }: WordWriterProps): ReactElement {
   const queryClient = useQueryClient()
   const { mutate: saveWord, isPending } = useMutation({
     mutationFn: createWord,
-    meta: { successMessage: '단어를 저장했습니다' },
+    meta: { successMessage: '단어를 저장했습니다', changedConcern: 'word' },
     onSuccess: () => {
       setValue('')
       invalidateWordQueries(queryClient)

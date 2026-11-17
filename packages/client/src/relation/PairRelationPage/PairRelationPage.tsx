@@ -22,7 +22,7 @@ export function PairRelationPage({ relation, rows }: PairRelationPageProps): Rea
 
   const { mutate: remove, isPending: isDeleting } = useMutation({
     mutationFn: () => deleteRelation(relation.relationId),
-    meta: { successMessage: '관계를 삭제했습니다' },
+    meta: { successMessage: '관계를 삭제했습니다', changedConcern: 'relation' },
     onSuccess: () => {
       invalidateRelationQueries(queryClient)
       navigate({ to: '/relations', search: true })

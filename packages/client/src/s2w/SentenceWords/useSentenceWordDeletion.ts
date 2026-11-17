@@ -10,12 +10,12 @@ export function useSentenceWordDeletion(): (entry: S2wEntry) => void {
   const queryClient = useQueryClient()
   const { mutate: removeWord } = useMutation({
     mutationFn: (wordId: number) => deleteWord(wordId),
-    meta: { successMessage: '단어를 삭제했습니다' },
+    meta: { successMessage: '단어를 삭제했습니다', changedConcern: 'word' },
     onSuccess: () => invalidateWordAndQnaQueries(queryClient),
   })
   const { mutate: removeRelation } = useMutation({
     mutationFn: (entry: S2wEntry) => deleteRelation(entry.id),
-    meta: { successMessage: '관계를 삭제했습니다' },
+    meta: { successMessage: '관계를 삭제했습니다', changedConcern: 'relation' },
     onSuccess: async (_, entry): Promise<void> => {
       invalidateRelationQueries(queryClient)
       if (await hasWordReferences(entry.word.wordId)) {

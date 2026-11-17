@@ -57,7 +57,7 @@ export function useBiRelationEditor(initial: BiRelationEntry | undefined): BiRel
 
   const { mutate: create, isPending: isCreating } = useMutation({
     mutationFn: () => submitBiRelation(word, inverseWord),
-    meta: { successMessage: '쌍방관계를 저장했습니다' },
+    meta: { successMessage: '쌍방관계를 저장했습니다', changedConcern: 'biRelation' },
     onSuccess: ({ backfilledCount }) => {
       invalidateBiRelationQueries(queryClient)
       if (backfilledCount) {
@@ -70,12 +70,12 @@ export function useBiRelationEditor(initial: BiRelationEntry | undefined): BiRel
   })
   const { mutate: update, isPending: isUpdating } = useMutation({
     mutationFn: (biRelationId: number) => updateBiRelation(biRelationId, word, inverseWord),
-    meta: { successMessage: '쌍방관계를 수정했습니다' },
+    meta: { successMessage: '쌍방관계를 수정했습니다', changedConcern: 'biRelation' },
     onSuccess: () => invalidateBiRelationQueries(queryClient),
   })
   const { mutate: submitRemoval, isPending: isDeleting } = useMutation({
     mutationFn: deleteBiRelation,
-    meta: { successMessage: '쌍방관계를 삭제했습니다' },
+    meta: { successMessage: '쌍방관계를 삭제했습니다', changedConcern: 'biRelation' },
     onSuccess: () => invalidateBiRelationQueries(queryClient),
   })
 

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { exportBackup, importBackup } from './backup.service'
 import { downloadBackup } from './downloadBackup'
 import { parseBackup } from './utils'
+import { invalidateAllAcrossTabs } from '../query/invalidateAcrossTabs'
 
 interface BackupActions {
   isBusy: boolean
@@ -20,8 +21,8 @@ export function useBackupActions(): BackupActions {
 
   const { mutate: importFromFile, isPending: isImporting } = useMutation({
     mutationFn: readAndImport,
-    meta: { successMessage: '가져오기를 완료했습니다' },
-    onSuccess: () => queryClient.invalidateQueries(),
+    meta: { successMessage: '가져오기를 완료했습니다', changedConcern: 'backup' },
+    onSuccess: () => invalidateAllAcrossTabs(queryClient),
   })
 
   return {

@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { ExploreForm } from '../ExploreForm/ExploreForm'
 import { QuestionTypeSelector } from '../QuestionTypeSelector/QuestionTypeSelector'
 import { UsageWordCountControl } from '../UsageWordCountControl/UsageWordCountControl'
-import { ExploreQuestionTypes, MIN_WORD_COUNT, WORD_COUNT_QUERY_KEY } from '../consts'
+import { ExploreQuestionTypes, MIN_WORD_COUNT } from '../consts'
 import { useExplore } from '../useExplore'
+import { WORD_COUNT_QUERY_KEY } from '../../word/consts'
 import { getWordCount } from '../../word/getWordCount'
 
 export function ExplorePage(): ReactElement {

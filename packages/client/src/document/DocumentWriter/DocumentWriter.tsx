@@ -58,6 +58,7 @@ export function DocumentWriter({
     deleteItem: document ? (): Promise<void> => deleteDocument(document.documentId) : undefined,
     deleteSuccessMessage: '문서를 삭제했습니다',
     invalidateQueries: invalidateRelationQueries,
+    changedConcern: 'document',
     onSaved: showResults,
     onDeleted: onDelete,
   })

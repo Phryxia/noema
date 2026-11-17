@@ -1,3 +1,5 @@
+import type { ChangedConcern } from '../query/ChangedConcern'
+
 export type ToastTone = 'success' | 'error'
 
 export interface ToastPayload {
@@ -13,6 +15,7 @@ declare module '@tanstack/react-query' {
   interface Register {
     mutationMeta: {
       successMessage?: string
+      changedConcern?: ChangedConcern
     }
   }
 }

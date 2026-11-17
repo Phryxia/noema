@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
+import type { ChangedConcern } from '../query/ChangedConcern'
 
 interface WriterFormOptions<TDraft, TResult> {
   isEditable: boolean
@@ -15,6 +16,7 @@ interface WriterFormOptions<TDraft, TResult> {
   deleteItem?: () => Promise<void>
   deleteSuccessMessage?: string
   invalidateQueries: (queryClient: QueryClient) => void
+  changedConcern: ChangedConcern
   onSaved?: (result: TResult) => void
   onDeleted?: () => void
 }
@@ -39,6 +41,7 @@ export function useWriterForm<TDraft extends { value: string }, TResult = unknow
   deleteItem,
   deleteSuccessMessage,
   invalidateQueries,
+  changedConcern,
   onSaved,
   onDeleted,
 }: WriterFormOptions<TDraft, TResult>): WriterForm<TDraft> {
@@ -52,7 +55,7 @@ export function useWriterForm<TDraft extends { value: string }, TResult = unknow
     isPending: isSaving,
   } = useMutation({
     mutationFn: () => saveDraft(draft),
-    meta: { successMessage: saveSuccessMessage },
+    meta: { successMessage: saveSuccessMessage, changedConcern },
     onSuccess: (result) => {
       invalidateQueries(queryClient)
       onSaved?.(result)
@@ -67,7 +70,7 @@ export function useWriterForm<TDraft extends { value: string }, TResult = unknow
     mutationFn: async () => {
       await deleteItem?.()
     },
-    meta: { successMessage: deleteSuccessMessage },
+    meta: { successMessage: deleteSuccessMessage, changedConcern },
     onSuccess: () => {
       invalidateQueries(queryClient)
       onDeleted?.()

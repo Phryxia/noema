@@ -16,8 +16,7 @@ import type { SubmitAnswerParams } from './submitAnswer'
 import type { AnswerDraft, CommentDraft, QuestionPick } from './types'
 import { WordRelationTypes } from '../relation/questionSpecs'
 import type { WordRelationType } from '../relation/types'
-import { invalidateSentenceQueries } from '../sentence/utils'
-import { invalidateWordQueries } from '../word/utils'
+import { invalidateRelationQueries } from '../relation/utils'
 import { focusFirstElement } from '../utils/focusFirstElement'
 
 export interface ExploreOptions {
@@ -104,8 +103,7 @@ export function useExplore(isEnabled: boolean, options?: ExploreOptions): Explor
     meta: { successMessage: '답변을 저장했습니다', changedConcern: 'relation' },
     onSuccess: (_, params) => {
       options?.onSaved?.(params)
-      invalidateWordQueries(queryClient)
-      invalidateSentenceQueries(queryClient)
+      invalidateRelationQueries(queryClient)
       isFocusPending.current = true
       skip()
     },

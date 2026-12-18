@@ -1,5 +1,5 @@
 import type { UniversalNode } from '../types'
-import { deleteNodeIn, removePropsIn } from '../universalTx'
+import { deleteEdgeIn, deleteNodeIn, removePropsIn } from '../universalTx'
 import { checkIsUIMReference } from '../utils'
 import { getNodeIn, getReferencedNodeIn, getTrieParentIn, walkToTrieNodeIn } from './trieTx'
 
@@ -90,6 +90,9 @@ async function detachTrieChildIn(
   const siblings = parent.props.children
   if (checkIsUIMReference(siblings)) {
     await removePropsIn(transaction, siblings.id, [String(child.props.value)])
+  }
+  for (const edgeId of child.inlets) {
+    await deleteEdgeIn(transaction, edgeId)
   }
   await deleteNodeIn(transaction, child.id)
 

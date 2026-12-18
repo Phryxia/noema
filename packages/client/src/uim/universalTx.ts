@@ -109,10 +109,7 @@ export async function deleteEdgeIn(transaction: IDBTransaction, id: string): Pro
 }
 
 export async function deleteNodeIn(transaction: IDBTransaction, id: string): Promise<void> {
-  const node = await requireNodeIn(transaction, id)
-  for (const edgeId of new Set(node.inlets.concat(node.outlets))) {
-    await deleteEdgeIn(transaction, edgeId)
-  }
+  await requireNodeIn(transaction, id)
   transaction.objectStore(UNIVERSAL_ENTITIES_STORE).delete(id)
 }
 

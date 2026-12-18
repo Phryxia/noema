@@ -29,7 +29,7 @@ export async function addNodeIn(
   transaction: IDBTransaction,
   props: UIMProps,
 ): Promise<UniversalNode> {
-  await assertPropsIn(transaction, 'node', props)
+  await assertPropsIn(transaction, props)
   const node: UniversalNode = {
     id: crypto.randomUUID(),
     type: 'node',
@@ -47,7 +47,7 @@ export async function addEdgeIn(
 ): Promise<UniversalEdge> {
   const fromNode = await requireNodeIn(transaction, from)
   const toNode = from === to ? fromNode : await requireNodeIn(transaction, to)
-  await assertPropsIn(transaction, 'edge', props)
+  await assertPropsIn(transaction, props)
   const edge: UniversalEdge = { id: crypto.randomUUID(), type: 'edge', from, to, props }
   const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
   store.add(edge)
@@ -70,7 +70,7 @@ export async function setPropsIn(
   props: UIMProps,
 ): Promise<UniversalEntity> {
   const entity = await requireEntityIn(transaction, id)
-  await assertPropsIn(transaction, entity.type, props)
+  await assertPropsIn(transaction, props)
   const updated: UniversalEntity = { ...entity, props: { ...entity.props, ...props } }
   transaction.objectStore(UNIVERSAL_ENTITIES_STORE).put(updated)
   return updated
@@ -135,22 +135,15 @@ async function requireNodeIn(transaction: IDBTransaction, id: string): Promise<U
   return node
 }
 
-async function assertPropsIn(
-  transaction: IDBTransaction,
-  ownerType: UniversalEntity['type'],
-  props: UIMProps,
-): Promise<void> {
+async function assertPropsIn(transaction: IDBTransaction, props: UIMProps): Promise<void> {
   const invalidKey = findInvalidPropKey(props)
   if (invalidKey !== null) {
     throw new Error(`속성에 담을 수 없는 값: ${invalidKey}`)
   }
+  const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
   for (const referenceId of collectReferenceIds(props)) {
-    const target = await getEntityIn(transaction, referenceId)
-    if (!target) {
+    if (!(await awaitRequest(store.count(referenceId)))) {
       throw new Error(`존재하지 않는 개체를 가리키는 속성: ${referenceId}`)
-    }
-    if (target.type === ownerType) {
-      throw new Error('정점의 속성은 간선만, 간선의 속성은 정점만 가리킬 수 있다')
     }
   }
 }

@@ -17,6 +17,7 @@ import {
   RECENT_WORDS_STORE,
   RELATIONS_STORE,
   SENTENCES_STORE,
+  UNIVERSAL_ENTITIES_STORE,
   WEEK_ACC_STORE,
   WEEK_DELTA_STORE,
   WORD_META_STORE,
@@ -131,10 +132,12 @@ function removeConceptMapPositions(db: IDBDatabase): void {
 }
 
 function ensureStores(db: IDBDatabase): void {
-  if (db.objectStoreNames.contains(BI_RELATIONS_STORE)) {
-    return
+  if (!db.objectStoreNames.contains(BI_RELATIONS_STORE)) {
+    db.createObjectStore(BI_RELATIONS_STORE, { keyPath: 'biRelationId', autoIncrement: true })
   }
-  db.createObjectStore(BI_RELATIONS_STORE, { keyPath: 'biRelationId', autoIncrement: true })
+  if (!db.objectStoreNames.contains(UNIVERSAL_ENTITIES_STORE)) {
+    db.createObjectStore(UNIVERSAL_ENTITIES_STORE, { keyPath: 'id' })
+  }
 }
 
 function ensureIndexes(transaction: IDBTransaction): void {

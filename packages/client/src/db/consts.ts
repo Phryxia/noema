@@ -1,5 +1,5 @@
 export const DB_NAME = 'noema'
-export const DB_VERSION = 18
+export const DB_VERSION = 19
 export const QUESTION_REMOVAL_VERSION = 11
 export const DOCUMENT_TITLE_VERSION = 12
 export const RECENT_TITLE_SENTENCES_VERSION = 14
@@ -31,6 +31,7 @@ export const LEGACY_QUESTIONS_STORE = 'questions'
 export const LEGACY_CONCEPT_MAP_POSITIONS_STORE = 'conceptMapPositions'
 export const RELATIONS_STORE = 'relations'
 export const BI_RELATIONS_STORE = 'biRelations'
+export const UNIVERSAL_ENTITIES_STORE = 'universalEntities'
 export const HOUR_DELTA_STORE = 'hourDelta'
 export const HOUR_ACC_STORE = 'hourAcc'
 export const DAY_DELTA_STORE = 'dayDelta'

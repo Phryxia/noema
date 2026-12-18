@@ -1,4 +1,4 @@
-import type { UIMProps, UIMReference, UIMValueType } from './types'
+import type { UIMKeyType, UIMProps, UIMReference, UIMValueType } from './types'
 
 export function checkIsUIMReference(value: unknown): value is UIMReference {
   if (typeof value !== 'object' || value === null) {
@@ -38,6 +38,11 @@ export function omitReferencesTo(props: UIMProps, id: string): UIMProps {
   return Object.fromEntries(
     Object.entries(props).filter(([, value]) => !checkIsUIMReference(value) || value.id !== id),
   )
+}
+
+export function omitKeys(props: UIMProps, keys: UIMKeyType[]): UIMProps {
+  const omitted = new Set(keys.map(String))
+  return Object.fromEntries(Object.entries(props).filter(([key]) => !omitted.has(key)))
 }
 
 export function appendUniqueId(ids: string[], id: string): string[] {

@@ -5,6 +5,7 @@ import {
   checkIsUIMValue,
   collectReferenceIds,
   findInvalidPropKey,
+  omitKeys,
   omitReferencesTo,
 } from './utils'
 
@@ -65,6 +66,13 @@ describe('omitReferencesTo', () => {
   it('해당 id를 가리키는 키만 지운다', () => {
     const props = { value: 'e1', next: { id: 'e1' }, prev: { id: 'e2' }, 0: { id: 'e1' } }
     expect(omitReferencesTo(props, 'e1')).toEqual({ value: 'e1', prev: { id: 'e2' } })
+  })
+})
+
+describe('omitKeys', () => {
+  it('주어진 키만 지우고 수 키와 문자열 키를 같게 본다', () => {
+    const props = { value: 'a', 0: 'x', 1: 'y', next: { id: 'e1' } }
+    expect(omitKeys(props, [0, 'next', 'none'])).toEqual({ value: 'a', 1: 'y' })
   })
 })
 

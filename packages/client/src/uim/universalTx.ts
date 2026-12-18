@@ -2,6 +2,7 @@ import { UNIVERSAL_ENTITIES_STORE } from '../db/consts'
 import { awaitRequest } from '../db/utils'
 import type {
   NewUniversalEdge,
+  UIMKeyType,
   UIMProps,
   UniversalEdge,
   UniversalEntity,
@@ -11,6 +12,7 @@ import {
   appendUniqueId,
   collectReferenceIds,
   findInvalidPropKey,
+  omitKeys,
   omitReferencesTo,
 } from './utils'
 
@@ -62,17 +64,25 @@ export async function addEdgeIn(
   return edge
 }
 
-export async function updatePropsIn(
+export async function setPropsIn(
   transaction: IDBTransaction,
   id: string,
   props: UIMProps,
 ): Promise<UniversalEntity> {
-  const entity = await getEntityIn(transaction, id)
-  if (!entity) {
-    throw new Error(`존재하지 않는 개체: ${id}`)
-  }
+  const entity = await requireEntityIn(transaction, id)
   await assertPropsIn(transaction, entity.type, props)
-  const updated: UniversalEntity = { ...entity, props }
+  const updated: UniversalEntity = { ...entity, props: { ...entity.props, ...props } }
+  transaction.objectStore(UNIVERSAL_ENTITIES_STORE).put(updated)
+  return updated
+}
+
+export async function removePropsIn(
+  transaction: IDBTransaction,
+  id: string,
+  keys: UIMKeyType[],
+): Promise<UniversalEntity> {
+  const entity = await requireEntityIn(transaction, id)
+  const updated: UniversalEntity = { ...entity, props: omitKeys(entity.props, keys) }
   transaction.objectStore(UNIVERSAL_ENTITIES_STORE).put(updated)
   return updated
 }
@@ -104,6 +114,17 @@ export async function deleteNodeIn(transaction: IDBTransaction, id: string): Pro
     await deleteEdgeIn(transaction, edgeId)
   }
   transaction.objectStore(UNIVERSAL_ENTITIES_STORE).delete(id)
+}
+
+async function requireEntityIn(
+  transaction: IDBTransaction,
+  id: string,
+): Promise<UniversalEntity> {
+  const entity = await getEntityIn(transaction, id)
+  if (!entity) {
+    throw new Error(`존재하지 않는 개체: ${id}`)
+  }
+  return entity
 }
 
 async function requireNodeIn(transaction: IDBTransaction, id: string): Promise<UniversalNode> {

@@ -3,6 +3,7 @@ import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitTransaction } from '../db/utils'
 import type {
   NewUniversalEdge,
+  UIMKeyType,
   UIMProps,
   UniversalEdge,
   UniversalEntity,
@@ -14,7 +15,8 @@ import {
   deleteEdgeIn,
   deleteNodeIn,
   getEntityIn,
-  updatePropsIn,
+  removePropsIn,
+  setPropsIn,
 } from './universalTx'
 
 export async function getEntity(id: string): Promise<UniversalEntity | null> {
@@ -40,8 +42,12 @@ export function createEdge(edge: NewUniversalEdge): Promise<UniversalEdge> {
   return writeEntities((transaction) => addEdgeIn(transaction, edge))
 }
 
-export function updateProps(id: string, props: UIMProps): Promise<UniversalEntity> {
-  return writeEntities((transaction) => updatePropsIn(transaction, id, props))
+export function setProps(id: string, props: UIMProps): Promise<UniversalEntity> {
+  return writeEntities((transaction) => setPropsIn(transaction, id, props))
+}
+
+export function removeProps(id: string, keys: UIMKeyType[]): Promise<UniversalEntity> {
+  return writeEntities((transaction) => removePropsIn(transaction, id, keys))
 }
 
 export function deleteEdge(id: string): Promise<void> {

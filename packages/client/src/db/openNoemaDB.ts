@@ -14,6 +14,7 @@ import {
   QUESTION_REMOVAL_VERSION,
   RECENT_DOCUMENTS_STORE,
   RECENT_SENTENCES_STORE,
+  LEGACY_ID_MAP_STORE,
   RECENT_WORDS_STORE,
   RELATIONS_STORE,
   SENTENCES_STORE,
@@ -137,6 +138,9 @@ function ensureStores(db: IDBDatabase): void {
   }
   if (!db.objectStoreNames.contains(UNIVERSAL_ENTITIES_STORE)) {
     db.createObjectStore(UNIVERSAL_ENTITIES_STORE, { keyPath: 'id' })
+  }
+  if (!db.objectStoreNames.contains(LEGACY_ID_MAP_STORE)) {
+    db.createObjectStore(LEGACY_ID_MAP_STORE, { keyPath: ['kind', 'legacyId'] })
   }
 }
 

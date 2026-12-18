@@ -1,5 +1,7 @@
 import type { UIMKeyType, UIMProps, UIMReference, UIMValueType } from './types'
 
+const ENTITY_ID_BYTES = 6
+
 export function checkIsUIMReference(value: unknown): value is UIMReference {
   if (typeof value !== 'object' || value === null) {
     return false
@@ -50,4 +52,9 @@ export function appendUniqueId(ids: string[], id: string): string[] {
     return ids
   }
   return ids.concat(id)
+}
+
+export function createEntityId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(ENTITY_ID_BYTES))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }

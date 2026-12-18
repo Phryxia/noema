@@ -10,6 +10,7 @@ import type {
 } from './types'
 import {
   appendUniqueId,
+  createEntityId,
   collectReferenceIds,
   findInvalidPropKey,
   omitKeys,
@@ -31,7 +32,7 @@ export async function addNodeIn(
 ): Promise<UniversalNode> {
   await assertPropsIn(transaction, props)
   const node: UniversalNode = {
-    id: crypto.randomUUID(),
+    id: createEntityId(),
     type: 'node',
     props,
     inlets: [],
@@ -48,7 +49,7 @@ export async function addEdgeIn(
   const fromNode = await requireNodeIn(transaction, from)
   const toNode = from === to ? fromNode : await requireNodeIn(transaction, to)
   await assertPropsIn(transaction, props)
-  const edge: UniversalEdge = { id: crypto.randomUUID(), type: 'edge', from, to, props }
+  const edge: UniversalEdge = { id: createEntityId(), type: 'edge', from, to, props }
   const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
   store.add(edge)
   if (from === to) {

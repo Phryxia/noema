@@ -4,6 +4,7 @@ import {
   checkIsUIMReference,
   checkIsUIMValue,
   collectReferenceIds,
+  createEntityId,
   findInvalidPropKey,
   omitKeys,
   omitReferencesTo,
@@ -73,6 +74,14 @@ describe('omitKeys', () => {
   it('주어진 키만 지우고 수 키와 문자열 키를 같게 본다', () => {
     const props = { value: 'a', 0: 'x', 1: 'y', next: { id: 'e1' } }
     expect(omitKeys(props, [0, 'next', 'none'])).toEqual({ value: 'a', 1: 'y' })
+  })
+})
+
+describe('createEntityId', () => {
+  it('16진수 열두 자를 만들고 매번 다르다', () => {
+    const ids = Array.from({ length: 100 }, () => createEntityId())
+    expect(ids.every((id) => /^[0-9a-f]{12}$/.test(id))).toBe(true)
+    expect(new Set(ids).size).toBe(100)
   })
 })
 

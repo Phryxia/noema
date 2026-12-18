@@ -5,6 +5,11 @@ export interface NoemaBackup {
   stores: Record<string, BackupEntry[]>
 }
 
+export interface ParsedBackup {
+  backup: NoemaBackup
+  isCountLogStale: boolean
+}
+
 export interface BackupEntry {
   key: unknown
   value: unknown

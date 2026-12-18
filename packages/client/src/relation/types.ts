@@ -42,6 +42,7 @@ export interface SentenceToWordRelation extends RelationBase {
 interface TagRelationBase extends RelationBase {
   type: 'Tag'
   wordId: number
+  comment?: WordOrSentence
 }
 
 export interface SentenceTagRelation extends TagRelationBase {

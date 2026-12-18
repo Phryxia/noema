@@ -5,15 +5,14 @@ import {
   DAY_DELTA_STORE,
   DB_NAME,
   DB_VERSION,
-  DOCUMENT_TITLE_VERSION,
   DOCUMENTS_STORE,
   HOUR_ACC_STORE,
   HOUR_DELTA_STORE,
   LEGACY_CONCEPT_MAP_POSITIONS_STORE,
   LEGACY_QUESTIONS_STORE,
+  LEGACY_WORD_IDS_INDEX,
   QUESTION_REMOVAL_VERSION,
   RECENT_DOCUMENTS_STORE,
-  RECENT_TITLE_SENTENCES_VERSION,
   RECENT_SENTENCES_STORE,
   RECENT_WORDS_STORE,
   RELATIONS_STORE,
@@ -24,8 +23,7 @@ import {
   WORD_NODES_STORE,
 } from './consts'
 import { IndexSpecs } from './indexSpecs'
-import { mergeTitlesIntoRecentSentences } from './documentTitle/mergeTitlesIntoRecentSentences'
-import { migrateDocumentTitles } from './documentTitle/migrateDocumentTitles'
+import { migrateData } from './migrateData'
 
 let dbPromise: Promise<IDBDatabase> | undefined
 
@@ -60,11 +58,8 @@ function createConnection(): Promise<IDBDatabase> {
       if (event.oldVersion < CONCEPT_MAP_REMOVAL_VERSION) {
         removeConceptMapPositions(db)
       }
-      if (event.oldVersion < DOCUMENT_TITLE_VERSION) {
-        void migrateDocumentTitles(transaction)
-      } else if (event.oldVersion < RECENT_TITLE_SENTENCES_VERSION) {
-        void mergeTitlesIntoRecentSentences(transaction)
-      }
+      removeLegacyIndexes(transaction)
+      void migrateData(transaction, event.oldVersion)
     }
 
     request.onsuccess = (): void => {
@@ -150,6 +145,13 @@ function ensureIndexes(transaction: IDBTransaction): void {
     }
     store.createIndex(name, keyPath, options)
   })
+}
+
+function removeLegacyIndexes(transaction: IDBTransaction): void {
+  const relationStore = transaction.objectStore(RELATIONS_STORE)
+  if (relationStore.indexNames.contains(LEGACY_WORD_IDS_INDEX)) {
+    relationStore.deleteIndex(LEGACY_WORD_IDS_INDEX)
+  }
 }
 
 function createCountLogSchema(db: IDBDatabase): void {

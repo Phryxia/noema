@@ -4,7 +4,6 @@ import {
   RELATIONS_STORE,
   SENTENCES_STORE,
 } from '../consts'
-import { clearAndBackfillCountLogs } from '../countLog/backfill'
 import { checkIsStoredDocument } from './checkIsStoredDocument'
 import type { StoredDocument } from './checkIsStoredDocument'
 import { DOCUMENT_TITLE_RELATION_TYPE } from './consts'
@@ -16,7 +15,6 @@ export async function migrateDocumentTitles(transaction: IDBTransaction): Promis
   removeRecentDocumentPreviews(transaction.objectStore(RECENT_DOCUMENTS_STORE))
   await addDefaultTitles(transaction)
   await mergeTitlesIntoRecentSentences(transaction)
-  await clearAndBackfillCountLogs(transaction)
 }
 
 function removeRecentDocumentPreviews(recentStore: IDBObjectStore): void {

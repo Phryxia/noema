@@ -2,13 +2,12 @@ import { RELATIONS_STORE, SENTENCE_ID_INDEX } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitRequest } from '../db/utils'
 import { CompoundWordIndexNames, NumericWordIndexNames } from './consts'
-import { omitRetiredRelations } from './retired/omitRetiredRelations'
-import type { Relation, WordOrSentence } from './types'
+import type { WordOrSentence } from './types'
 
 export async function countReferencingRelations(ref: WordOrSentence): Promise<number> {
   const db = await openNoemaDB()
   const relationStore = db.transaction(RELATIONS_STORE).objectStore(RELATIONS_STORE)
-  const relationIds = new Set<number>()
+  const relationIds = new Set<IDBValidKey>()
 
   if (ref.type === 'word') {
     for (const indexName of NumericWordIndexNames) {
@@ -27,8 +26,8 @@ export async function countReferencingRelations(ref: WordOrSentence): Promise<nu
 async function collectRelationIds(
   index: IDBIndex,
   key: IDBValidKey,
-  relationIds: Set<number>,
+  relationIds: Set<IDBValidKey>,
 ): Promise<void> {
-  const relations = await awaitRequest<Relation[]>(index.getAll(key))
-  omitRetiredRelations(relations).forEach(({ relationId }) => relationIds.add(relationId))
+  const keys = await awaitRequest(index.getAllKeys(key))
+  keys.forEach((relationId) => relationIds.add(relationId))
 }

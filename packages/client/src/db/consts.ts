@@ -1,15 +1,16 @@
 export const DB_NAME = 'noema'
-export const DB_VERSION = 17
+export const DB_VERSION = 18
 export const QUESTION_REMOVAL_VERSION = 11
 export const DOCUMENT_TITLE_VERSION = 12
 export const RECENT_TITLE_SENTENCES_VERSION = 14
 export const CONCEPT_MAP_REMOVAL_VERSION = 17
+export const RETIRED_RELATION_REMOVAL_VERSION = 18
 
 export const RECENT_SENTENCES_SIZE = 4
 
 export const CREATED_AT_INDEX = 'createdAt'
 export const WORD_ID_INDEX = 'wordId'
-export const WORD_IDS_INDEX = 'wordIds'
+export const LEGACY_WORD_IDS_INDEX = 'wordIds'
 export const WORD1_ID_INDEX = 'word1Id'
 export const WORD2_ID_INDEX = 'word2Id'
 export const WORD3_ID_INDEX = 'word3Id'

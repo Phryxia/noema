@@ -11,6 +11,7 @@ import {
   RECENT_SENTENCES_STORE,
   RECENT_TITLE_SENTENCES_VERSION,
   RELATIONS_STORE,
+  RETIRED_RELATION_REMOVAL_VERSION,
   SENTENCES_STORE,
 } from '../db/consts'
 import { checkIsStoredDocument } from '../db/documentTitle/checkIsStoredDocument'
@@ -22,6 +23,7 @@ import { createTitleSource } from '../db/documentTitle/createTitleSource'
 import { mergeRecentSentences, readQueueOrder } from '../db/documentTitle/mergeRecentSentences'
 import { DATE_TAG } from './consts'
 import type { BackupEntry, NoemaBackup } from './types'
+import { upgradeRetiredRelations } from './upgradeRetiredRelations'
 
 export function upgradeBackup(backup: NoemaBackup): NoemaBackup {
   if (backup.version >= DB_VERSION) {
@@ -45,6 +47,9 @@ export function upgradeBackup(backup: NoemaBackup): NoemaBackup {
   }
   if (backup.version < CONCEPT_MAP_REMOVAL_VERSION) {
     delete stores[LEGACY_CONCEPT_MAP_POSITIONS_STORE]
+  }
+  if (backup.version < RETIRED_RELATION_REMOVAL_VERSION) {
+    upgradeRetiredRelations(stores, backup.exportedAt)
   }
   return { ...backup, version: DB_VERSION, stores }
 }

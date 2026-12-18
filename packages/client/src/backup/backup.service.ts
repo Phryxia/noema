@@ -1,8 +1,9 @@
 import { DB_NAME, DB_VERSION } from '../db/consts'
+import { clearAndBackfillCountLogs } from '../db/countLog/backfill'
 import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitRequest, awaitTransaction } from '../db/utils'
 import { decodeValue, encodeValue } from './serialize'
-import type { BackupEntry, NoemaBackup } from './types'
+import type { BackupEntry, NoemaBackup, ParsedBackup } from './types'
 
 export async function exportBackup(): Promise<NoemaBackup> {
   const db = await openNoemaDB()
@@ -20,7 +21,7 @@ export async function exportBackup(): Promise<NoemaBackup> {
   }
 }
 
-export async function importBackup(backup: NoemaBackup): Promise<void> {
+export async function importBackup({ backup, isCountLogStale }: ParsedBackup): Promise<void> {
   const db = await openNoemaDB()
   const storeNames = Array.from(db.objectStoreNames)
   const transaction = db.transaction(storeNames, 'readwrite')
@@ -29,7 +30,11 @@ export async function importBackup(backup: NoemaBackup): Promise<void> {
     store.clear()
     backup.stores[storeName]?.forEach((entry) => writeEntry(store, entry))
   })
-  await awaitTransaction(transaction)
+  const completion = awaitTransaction(transaction)
+  if (isCountLogStale) {
+    await clearAndBackfillCountLogs(transaction)
+  }
+  await completion
 }
 
 async function readEntries(store: IDBObjectStore): Promise<BackupEntry[]> {

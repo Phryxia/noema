@@ -1,9 +1,9 @@
-import { DB_NAME, DB_VERSION } from '../db/consts'
+import { DB_NAME, DB_VERSION, RETIRED_RELATION_REMOVAL_VERSION } from '../db/consts'
 import { BACKUP_FILE_PREFIX } from './consts'
-import type { NoemaBackup } from './types'
+import type { NoemaBackup, ParsedBackup } from './types'
 import { upgradeBackup } from './upgradeBackup'
 
-export function parseBackup(text: string): NoemaBackup {
+export function parseBackup(text: string): ParsedBackup {
   const parsed = readJson(text)
   if (!checkIsBackup(parsed)) {
     throw new Error('노에마 백업 파일 형식이 아닙니다')
@@ -14,7 +14,10 @@ export function parseBackup(text: string): NoemaBackup {
   if (parsed.version > DB_VERSION) {
     throw new Error(`백업의 DB 버전(${parsed.version})이 현재 버전(${DB_VERSION})보다 높습니다`)
   }
-  return upgradeBackup(parsed)
+  return {
+    backup: upgradeBackup(parsed),
+    isCountLogStale: parsed.version < RETIRED_RELATION_REMOVAL_VERSION,
+  }
 }
 
 function readJson(text: string): unknown {

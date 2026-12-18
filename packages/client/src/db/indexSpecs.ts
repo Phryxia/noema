@@ -13,7 +13,6 @@ import {
   WORD2_ID_INDEX,
   WORD3_ID_INDEX,
   WORD_ID_INDEX,
-  WORD_IDS_INDEX,
   WORD_NODES_STORE,
 } from './consts'
 
@@ -30,12 +29,6 @@ export const IndexSpecs: IndexSpec[] = [
   { storeName: WORD_NODES_STORE, name: CREATED_AT_INDEX, keyPath: CREATED_AT_INDEX },
   { storeName: RELATIONS_STORE, name: CREATED_AT_INDEX, keyPath: CREATED_AT_INDEX },
   { storeName: RELATIONS_STORE, name: WORD_ID_INDEX, keyPath: WORD_ID_INDEX },
-  {
-    storeName: RELATIONS_STORE,
-    name: WORD_IDS_INDEX,
-    keyPath: WORD_IDS_INDEX,
-    options: { multiEntry: true },
-  },
   { storeName: RELATIONS_STORE, name: WORD1_ID_INDEX, keyPath: WORD1_ID_INDEX },
   { storeName: RELATIONS_STORE, name: WORD2_ID_INDEX, keyPath: WORD2_ID_INDEX },
   { storeName: RELATIONS_STORE, name: WORD3_ID_INDEX, keyPath: WORD3_ID_INDEX },

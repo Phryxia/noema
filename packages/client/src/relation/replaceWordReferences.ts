@@ -7,7 +7,6 @@ import type { WordOrSentence } from './types'
 interface StoredWordReferences {
   relationId: number
   wordId?: number
-  wordIds?: number[]
   word1Id?: number
   word2Id?: number
   word3Id?: number
@@ -53,9 +52,6 @@ function replaceIdsInRelation(
 ): void {
   if (relation.wordId === fromId) {
     relation.wordId = toId
-  }
-  if (relation.wordIds) {
-    relation.wordIds = relation.wordIds.map((wordId) => (wordId === fromId ? toId : wordId))
   }
   if (relation.word1Id === fromId) {
     relation.word1Id = toId

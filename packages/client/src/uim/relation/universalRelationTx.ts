@@ -106,7 +106,7 @@ export async function readUniversalRelationIn(
   return relation
 }
 
-async function getRelationEdgeIn(
+export async function getRelationEdgeIn(
   transaction: IDBTransaction,
   id: string,
 ): Promise<UniversalEdge | undefined> {

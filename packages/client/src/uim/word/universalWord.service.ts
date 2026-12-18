@@ -1,6 +1,7 @@
 import { openNoemaDB } from '../../db/openNoemaDB'
 import { runWriteTransaction } from '../runWriteTransaction'
 import { UniversalWordStoreNames } from './consts'
+import { mergeUniversalWordIn } from './mergeUniversalWordTx'
 import type { UniversalLexis } from './trieWalkTx'
 import { listWordsByPrefixIn } from './trieWalkTx'
 import type { AddedUniversalWord, RenamedUniversalWord } from './universalWordTx'
@@ -30,6 +31,15 @@ export function renameUniversalWord(
 ): Promise<RenamedUniversalWord> {
   return runWriteTransaction(UniversalWordStoreNames, (transaction) =>
     renameUniversalWordIn(transaction, wordId, value, new Date()),
+  )
+}
+
+export function mergeUniversalWord(
+  wordId: string,
+  replacementValue: string,
+): Promise<AddedUniversalWord> {
+  return runWriteTransaction(UniversalWordStoreNames, (transaction) =>
+    mergeUniversalWordIn(transaction, wordId, replacementValue, new Date()),
   )
 }
 

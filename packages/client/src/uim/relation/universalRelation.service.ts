@@ -2,7 +2,14 @@ import { UNIVERSAL_ENTITIES_STORE } from '../../db/consts'
 import { openNoemaDB } from '../../db/openNoemaDB'
 import { runWriteTransaction } from '../runWriteTransaction'
 import { findDuplicateNamedAssociationIdIn, listRelationIdsOfIn } from './relationLookupTx'
-import type { NewUniversalRelation, UniversalRelation, UniversalRelationEnds } from './types'
+import type { RelationSide } from './relationEndsTx'
+import { listRelationsBySideIn } from './relationEndsTx'
+import type {
+  NewUniversalRelation,
+  UniversalRelation,
+  UniversalRelationEnds,
+  UniversalRelationType,
+} from './types'
 import {
   addUniversalRelationIn,
   deleteUniversalRelationIn,
@@ -23,6 +30,15 @@ export function updateUniversalRelation(
   return runWriteTransaction(UNIVERSAL_ENTITIES_STORE, (transaction) =>
     updateUniversalRelationIn(transaction, id, ends, new Date()),
   )
+}
+
+export async function getUniversalRelationsBySide(
+  nodeId: string,
+  side: RelationSide,
+  type: UniversalRelationType,
+): Promise<UniversalRelation[]> {
+  const db = await openNoemaDB()
+  return listRelationsBySideIn(db.transaction(UNIVERSAL_ENTITIES_STORE), nodeId, side, type)
 }
 
 export function deleteUniversalRelation(id: string): Promise<boolean> {

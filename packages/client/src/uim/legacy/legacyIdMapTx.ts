@@ -1,6 +1,6 @@
 import { LEGACY_ID_MAP_STORE } from '../../db/consts'
 import { awaitRequest } from '../../db/utils'
-import type { LegacyIdMapping, LegacyKind, LegacyReferenceTarget } from './types'
+import type { LegacyIdMapping, LegacyKind } from './types'
 
 export async function getMappedIdIn(
   transaction: IDBTransaction,
@@ -15,14 +15,4 @@ export async function getMappedIdIn(
 
 export function putMappingIn(transaction: IDBTransaction, mapping: LegacyIdMapping): void {
   transaction.objectStore(LEGACY_ID_MAP_STORE).put(mapping)
-}
-
-export async function resolveTargetIn(
-  transaction: IDBTransaction,
-  target: LegacyReferenceTarget | undefined,
-): Promise<string | undefined> {
-  if (!target) {
-    return undefined
-  }
-  return getMappedIdIn(transaction, target.kind, target.legacyId)
 }

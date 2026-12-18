@@ -12,6 +12,7 @@ export interface LegacyConversionReport {
   documents: number
   relations: number
   skippedRelationIds: number[]
+  missingTargets: number
 }
 
 export interface LegacyTrieNode {

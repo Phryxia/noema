@@ -12,9 +12,11 @@ import { addTextNodeIn } from '../text/textNodeTx'
 import type { TextNodeKind } from '../text/types'
 import { setPropsIn } from '../universalTx'
 import { addUniversalWordIn } from '../word/universalWordTx'
-import { getMappedIdIn, putMappingIn, resolveTargetIn } from './legacyIdMapTx'
+import { getMappedIdIn, putMappingIn } from './legacyIdMapTx'
+import { removePlaceholdersIn, resolveOrPlaceholderIn } from './placeholderTx'
 import type {
   LegacyConversionReport,
+  LegacyReferenceTarget,
   LegacyRelation,
   LegacyText,
   LegacyTrieNode,
@@ -28,8 +30,17 @@ export async function convertLegacyDataIn(
   const sentences = await convertTextsIn(transaction, 'sentence', SENTENCES_STORE)
   const documents = await convertTextsIn(transaction, 'document', DOCUMENTS_STORE)
   const skippedRelationIds: number[] = []
-  const relations = await convertRelationsIn(transaction, skippedRelationIds)
-  return { words, sentences, documents, relations, skippedRelationIds }
+  const placeholderIds = new Set<string>()
+  const relations = await convertRelationsIn(transaction, skippedRelationIds, placeholderIds)
+  removePlaceholdersIn(transaction, placeholderIds)
+  return {
+    words,
+    sentences,
+    documents,
+    relations,
+    skippedRelationIds,
+    missingTargets: placeholderIds.size,
+  }
 }
 
 async function convertWordsIn(transaction: IDBTransaction): Promise<number> {
@@ -82,6 +93,7 @@ async function convertTextsIn(
 async function convertRelationsIn(
   transaction: IDBTransaction,
   skippedRelationIds: number[],
+  placeholderIds: Set<string>,
 ): Promise<number> {
   const relations = await awaitRequest<LegacyRelation[]>(
     transaction.objectStore(RELATIONS_STORE).getAll(),
@@ -91,7 +103,7 @@ async function convertRelationsIn(
     if (await getMappedIdIn(transaction, 'relation', relation.relationId)) {
       continue
     }
-    const id = await convertRelationIn(transaction, relation)
+    const id = await convertRelationIn(transaction, relation, placeholderIds)
     if (!id) {
       skippedRelationIds.push(relation.relationId)
       continue
@@ -105,26 +117,29 @@ async function convertRelationsIn(
 async function convertRelationIn(
   transaction: IDBTransaction,
   relation: LegacyRelation,
+  placeholderIds: Set<string>,
 ): Promise<string | undefined> {
-  if (!(relation.type in UniversalRelationSpecs)) {
-    return undefined
-  }
   const ends = resolveLegacyRelationEnds(relation)
-  const from = await resolveTargetIn(transaction, ends.from)
-  const to = await resolveTargetIn(transaction, ends.to)
-  const relationName = await resolveTargetIn(transaction, ends.relationName)
-  const comment = await resolveTargetIn(transaction, ends.comment)
-  const isReferenceLost = (ends.relationName && !relationName) || (ends.comment && !comment)
-  if (!from || !to || isReferenceLost) {
+  if (!(relation.type in UniversalRelationSpecs) || !ends.from || !ends.to) {
     return undefined
   }
-  const id = await addUniversalRelationIn(
-    transaction,
-    { type: relation.type as UniversalRelationType, from, to, relationName, comment },
-    relation.createdAt,
-  )
-  await stampModifiedAtIn(transaction, id, relation.modifiedAt)
-  return id
+  const resolve = (target: LegacyReferenceTarget): Promise<string> =>
+    resolveOrPlaceholderIn(transaction, target, placeholderIds)
+  const from = await resolve(ends.from)
+  const to = await resolve(ends.to)
+  const relationName = ends.relationName && (await resolve(ends.relationName))
+  const comment = ends.comment && (await resolve(ends.comment))
+  try {
+    const id = await addUniversalRelationIn(
+      transaction,
+      { type: relation.type as UniversalRelationType, from, to, relationName, comment },
+      relation.createdAt,
+    )
+    await stampModifiedAtIn(transaction, id, relation.modifiedAt)
+    return id
+  } catch {
+    return undefined
+  }
 }
 
 async function stampModifiedAtIn(

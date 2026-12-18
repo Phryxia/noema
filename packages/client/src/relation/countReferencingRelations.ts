@@ -1,7 +1,7 @@
 import { RELATIONS_STORE, SENTENCE_ID_INDEX } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitRequest } from '../db/utils'
-import { CompoundWordIndexNames, NumericWordIndexNames } from './consts'
+import { NumericWordIndexNames, TextRefIndexNames } from './consts'
 import type { WordOrSentence } from './types'
 
 export async function countReferencingRelations(ref: WordOrSentence): Promise<number> {
@@ -17,7 +17,7 @@ export async function countReferencingRelations(ref: WordOrSentence): Promise<nu
   if (ref.type === 'sentence') {
     await collectRelationIds(relationStore.index(SENTENCE_ID_INDEX), ref.id, relationIds)
   }
-  for (const indexName of CompoundWordIndexNames) {
+  for (const indexName of TextRefIndexNames) {
     await collectRelationIds(relationStore.index(indexName), [ref.type, ref.id], relationIds)
   }
   return relationIds.size

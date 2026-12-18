@@ -39,7 +39,7 @@ describe('computeExactMatches', () => {
           createdAt: new Date(0),
           type: 'WordExplain',
           wordId: 1,
-          answer: { type: 'word', id: 2 },
+          answer: { type: 'sentence', id: 10 },
         },
       ],
       [
@@ -50,23 +50,25 @@ describe('computeExactMatches', () => {
     expect(getIds(computeExactMatches(space, '사과'))).toEqual([2, 1])
   })
 
-  it('단어형 answer 일치가 문장형 answer 일치보다 앞선다', () => {
-    const wordAnswer: WordRelation = {
+  it('단어형 comment 일치가 문장형 comment 일치보다 앞선다', () => {
+    const wordComment: WordRelation = {
       relationId: 1,
       createdAt: new Date(0),
       type: 'WordExplain',
       wordId: 2,
-      answer: { type: 'word', id: 1 },
+      answer: { type: 'sentence', id: 11 },
+      comment: { type: 'word', id: 1 },
     }
-    const sentenceAnswer: WordRelation = {
+    const sentenceComment: WordRelation = {
       relationId: 2,
       createdAt: new Date(0),
       type: 'WordExplain',
       wordId: 3,
-      answer: { type: 'sentence', id: 10 },
+      answer: { type: 'sentence', id: 11 },
+      comment: { type: 'sentence', id: 10 },
     }
     const space: QnaSearchSpace = {
-      relations: [sentenceAnswer, wordAnswer],
+      relations: [sentenceComment, wordComment],
       wordMap: new Map([
         [1, '사과'],
         [2, '배'],

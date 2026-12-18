@@ -1,6 +1,6 @@
 import type { ExpressionToken, RefToken } from './types'
 import { checkIsSentenceTag } from '../tag/checkIsSentenceTag'
-import type { Relation, TagRelation, WordOrSentence } from '../relation/types'
+import type { Relation, TagRelation } from '../relation/types'
 
 export function computeRelationExpression(relation: Relation): ExpressionToken[] {
   if (relation.type === 'DocumentToSentence' || relation.type === 'DocumentTitle') {
@@ -31,7 +31,7 @@ export function computeRelationExpression(relation: Relation): ExpressionToken[]
     ]
   }
   if (relation.type === 'WordExplain') {
-    return [word(relation.wordId), text(': '), toAnswerToken(relation.answer)]
+    return [word(relation.wordId), text(': '), { kind: 'sentence', id: relation.answer.id }]
   }
   return [
     word(relation.word1Id),
@@ -47,13 +47,6 @@ function toTagTarget(relation: TagRelation): RefToken {
     return { kind: 'sentence', id: relation.sentenceId }
   }
   return { kind: 'document', id: relation.documentId }
-}
-
-function toAnswerToken(answer: WordOrSentence): ExpressionToken {
-  if (answer.type === 'word') {
-    return word(answer.id)
-  }
-  return { kind: 'sentence', id: answer.id }
 }
 
 function text(value: string): ExpressionToken {

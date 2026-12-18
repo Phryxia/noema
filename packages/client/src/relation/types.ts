@@ -3,6 +3,10 @@ export interface WordOrSentence {
   id: number
 }
 
+export interface SentenceRef extends WordOrSentence {
+  type: 'sentence'
+}
+
 export interface RelationBase {
   relationId: number
   createdAt: Date
@@ -58,7 +62,7 @@ export type TagRelation = SentenceTagRelation | DocumentTagRelation
 export interface WordExplainRelation extends WordRelationBase {
   type: 'WordExplain'
   wordId: number
-  answer: WordOrSentence
+  answer: SentenceRef
 }
 
 /**

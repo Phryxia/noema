@@ -1,7 +1,7 @@
 import { replaceBiRelationWordReferencesIn } from '../biRelation/biRelationTx'
-import { RELATIONS_STORE } from '../db/consts'
+import { COMMENT_INDEX, RELATIONS_STORE } from '../db/consts'
 import { awaitRequest } from '../db/utils'
-import { CompoundWordIndexNames, NumericWordIndexNames } from './consts'
+import { NumericWordIndexNames } from './consts'
 import type { WordOrSentence } from './types'
 
 interface StoredWordReferences {
@@ -10,7 +10,6 @@ interface StoredWordReferences {
   word1Id?: number
   word2Id?: number
   word3Id?: number
-  answer?: WordOrSentence | null
   comment?: WordOrSentence
 }
 
@@ -25,9 +24,7 @@ export async function replaceWordReferences(
   for (const indexName of NumericWordIndexNames) {
     await collectRelations(relationStore.index(indexName), fromId, targets)
   }
-  for (const indexName of CompoundWordIndexNames) {
-    await collectRelations(relationStore.index(indexName), ['word', fromId], targets)
-  }
+  await collectRelations(relationStore.index(COMMENT_INDEX), ['word', fromId], targets)
 
   targets.forEach((relation) => {
     replaceIdsInRelation(relation, fromId, toId)
@@ -62,16 +59,7 @@ function replaceIdsInRelation(
   if (relation.word3Id === fromId) {
     relation.word3Id = toId
   }
-  replaceWordRef(relation.answer, fromId, toId)
-  replaceWordRef(relation.comment, fromId, toId)
-}
-
-function replaceWordRef(
-  ref: WordOrSentence | null | undefined,
-  fromId: number,
-  toId: number,
-): void {
-  if (ref?.type === 'word' && ref.id === fromId) {
-    ref.id = toId
+  if (relation.comment?.type === 'word' && relation.comment.id === fromId) {
+    relation.comment.id = toId
   }
 }

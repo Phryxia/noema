@@ -25,4 +25,4 @@ export const NumericWordIndexNames = [
   WORD3_ID_INDEX,
 ]
 
-export const CompoundWordIndexNames = [ANSWER_INDEX, COMMENT_INDEX]
+export const TextRefIndexNames = [ANSWER_INDEX, COMMENT_INDEX]

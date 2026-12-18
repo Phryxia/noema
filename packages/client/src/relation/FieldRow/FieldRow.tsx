@@ -6,13 +6,12 @@ const cx = classnames.bind(styles)
 
 interface FieldRowProps {
   ref?: Ref<HTMLDivElement>
-  weight?: number
   children: ReactNode
 }
 
-export function FieldRow({ ref, weight, children }: FieldRowProps): ReactElement {
+export function FieldRow({ ref, children }: FieldRowProps): ReactElement {
   return (
-    <div ref={ref} className={cx('row')} style={weight ? { flex: `${weight} 1 0` } : undefined}>
+    <div ref={ref} className={cx('row')}>
       {children}
     </div>
   )

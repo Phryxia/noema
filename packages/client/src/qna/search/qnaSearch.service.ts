@@ -4,6 +4,7 @@ import { RELATIONS_STORE } from '../../db/consts'
 import { openNoemaDB } from '../../db/openNoemaDB'
 import { awaitRequest } from '../../db/utils'
 import { checkIsWordRelation } from '../../relation/checkIsWordRelation'
+import { omitRetiredRelations } from '../../relation/retired/omitRetiredRelations'
 import type { Relation, WordRelation } from '../../relation/types'
 import { resolveSentenceMap } from '../../sentence/resolveSentenceMap'
 import {
@@ -44,10 +45,9 @@ async function getAllRelations(): Promise<WordRelation[]> {
     awaitRequest(store.getAllKeys()),
     awaitRequest(store.getAll()),
   ])
-  return values
-    .map((stored, index): Relation => ({
-      ...(stored as Relation),
-      relationId: keys[index] as number,
-    }))
-    .filter(checkIsWordRelation)
+  const relations = values.map((stored, index): Relation => ({
+    ...(stored as Relation),
+    relationId: keys[index] as number,
+  }))
+  return omitRetiredRelations(relations).filter(checkIsWordRelation)
 }

@@ -6,13 +6,7 @@ export function checkIsAnswerReady(question: RelationQuestion, answer: AnswerDra
   const spec = QuestionSpecs[question.type].answer
   switch (spec.kind) {
     case 'text':
-      return spec.isRequired ? !!answer.text : true
-    case 'similarity':
-      return answer.similarity !== null
-    case 'selection':
-      return answer.selection !== null
-    case 'words':
-      return spec.keys.every((_, index) => !!answer.words[index])
+      return !!answer.text
     case 'none':
       return true
   }

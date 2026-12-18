@@ -1,4 +1,4 @@
-import type { Similarity, WordRelationType } from '../relation/types'
+import type { WordRelationType } from '../relation/types'
 
 export interface QnaRowEntry {
   id: number | null
@@ -14,11 +14,7 @@ export interface QnaEntry extends QnaRowEntry {
 }
 
 export type QnaAnswer =
-  | { kind: 'text'; text: ResolvedText }
-  | { kind: 'skip' }
-  | { kind: 'similarity'; similarity: Similarity }
-  | { kind: 'selection'; word: ResolvedWord }
-  | { kind: 'words'; words: ResolvedWord[]; separator: string }
+  { kind: 'text'; text: ResolvedText } | { kind: 'selection'; word: ResolvedWord }
 
 export type ResolvedText =
   { type: 'word'; word: ResolvedWord } | { type: 'sentence'; sentenceId: number; value: string }

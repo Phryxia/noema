@@ -6,14 +6,11 @@ import { SubjectWordField } from './SubjectWordField'
 import { FieldEdge, FieldRow } from '../FieldRow/FieldRow'
 import { getRandomWords } from '../../word/getRandomWords'
 
-export type SubjectWordLayout = 'directed' | 'composition'
-
 interface SubjectWordFieldsProps {
   words: string[]
   requiredCount: number
   isCountAdjustable?: boolean
-  layout?: SubjectWordLayout
-  placeholders?: string[]
+  layout?: 'directed'
   hasRandomPick?: boolean
   onChange: Dispatch<SetStateAction<string[]>>
 }
@@ -23,7 +20,6 @@ export function SubjectWordFields({
   requiredCount,
   isCountAdjustable,
   layout,
-  placeholders,
   hasRandomPick,
   onChange,
 }: SubjectWordFieldsProps): ReactElement {
@@ -75,7 +71,7 @@ export function SubjectWordFields({
       <SubjectWordField
         key={index}
         word={words[index]}
-        placeholder={placeholders?.[index] ?? placeholder}
+        placeholder={placeholder}
         hasInverseNote={hasInverseNote}
         onChange={(value) => updateWord(index, value)}
         onFocusChange={(isFocused) => handleFocusChange(index, isFocused)}
@@ -102,16 +98,6 @@ export function SubjectWordFields({
         <FieldEdge>──</FieldEdge>
         {createField(2, '관계', true)}
         <FieldEdge>──▶</FieldEdge>
-        {createField(1, '단어 2')}
-      </FieldRow>
-    )
-  }
-
-  if (layout === 'composition') {
-    return (
-      <FieldRow ref={rootRef} weight={2}>
-        {createField(0, '단어 1')}
-        <FieldEdge>+</FieldEdge>
         {createField(1, '단어 2')}
       </FieldRow>
     )

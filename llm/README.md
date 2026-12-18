@@ -23,7 +23,7 @@
 | 문서 저장·수정, 문서 제목(`DocumentTitle`, `(제목 없음)`, 제목 이관), 파일 드롭, `/document/$documentId`, 문서 목록 키워드 검색(`q`) | [문서](./기능/문서.md) | `document/`, `db/documentTitle/` |
 | 입력 폼 공통(dirty, 이탈 질의, 관계 영향 질의), 출처 칸, 공백 에코, 메타 그리드 | [입력기](./기능/입력기.md) | `writer/`, `meta/` |
 | `/explore`, 출제, 답안란, 건너뛰기, 유형 체크박스 | [탐색](./기능/탐색.md) | `explore/` |
-| 관계 유형 10종, 제출·수정·삭제 절차, `/relation/new`, `/relation/$relationId` | [관계](./기능/관계.md) | `relation/` |
+| 단어 관계 2종, 삭제된 유형 숨김, 제출·수정·삭제 절차, `/relation/new`, `/relation/$relationId` | [관계](./기능/관계.md) | `relation/` |
 | 배치 모드, 카르테시안 곱, 결과 표 | [관계-배치](./기능/관계-배치.md) | `relation/batch/` |
 | `/relations`, 대표 표현, 포함 유형 필터, 문자열 검색, `QnaTable` | [관계-목록](./기능/관계-목록.md) | `relations/`, `qna/` |
 | `/recent/*`, 커서 페이징, `from`/`to`/`page`, 네비게이터 | [최근-목록](./기능/최근-목록.md) | `recent/` |

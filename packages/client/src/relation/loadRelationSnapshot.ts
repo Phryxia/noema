@@ -1,6 +1,6 @@
 import { hydrateD2sEntries } from '../d2s/hydrateD2sEntries'
 import type { D2sEntry } from '../d2s/types'
-import { EmptyAnswer, EmptyComment } from '../explore/consts'
+import { EmptyComment } from '../explore/consts'
 import type { AnswerDraft, CommentDraft } from '../explore/types'
 import { hydrateS2wEntries } from '../s2w/hydrateS2wEntries'
 import type { S2wEntry } from '../s2w/types'
@@ -11,9 +11,6 @@ import { getWordValues } from '../word/getWordValues'
 import { getQuestionWordIds } from './getQuestionWordIds'
 import { getRelation } from './getRelation'
 import { getRelationAnswer } from './getRelationAnswer'
-import { getRelationAnswerWordIds } from './getRelationAnswerWordIds'
-import { QuestionSpecs } from './questionSpecs'
-import { resizeWords } from './resizeWords'
 import type {
   DocumentTitleRelation,
   DocumentToSentenceRelation,
@@ -71,30 +68,14 @@ export async function loadRelationSnapshot(
     const [entry] = await hydrateTagEntries([relation])
     return { kind: 'tag', relation, entry }
   }
-  const values = await getWordValues(getQuestionWordIds(relation))
+  const { text } = await createTextDraft(getRelationAnswer(relation))
   return {
     kind: 'word',
     relation,
-    words: resizeWords(
-      values,
-      Math.max(values.length, QuestionSpecs[relation.type].subject.count),
-    ),
-    answer: await createAnswerDraft(relation),
+    words: await getWordValues(getQuestionWordIds(relation)),
+    answer: { text },
     comment: await createTextDraft(relation.comment),
   }
-}
-
-async function createAnswerDraft(relation: WordRelation): Promise<AnswerDraft> {
-  if (relation.type === 'BinarySimilarity') {
-    return { ...EmptyAnswer, similarity: relation.similarity }
-  }
-  if (relation.type === 'TernaryIsolation') {
-    return { ...EmptyAnswer, selection: relation.selection }
-  }
-  if (QuestionSpecs[relation.type].answer.kind === 'words') {
-    return { ...EmptyAnswer, words: await getWordValues(getRelationAnswerWordIds(relation)) }
-  }
-  return { ...EmptyAnswer, ...(await createTextDraft(getRelationAnswer(relation))) }
 }
 
 async function createTextDraft(ref: WordOrSentence | null | undefined): Promise<CommentDraft> {

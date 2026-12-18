@@ -1,7 +1,4 @@
 import { computeRelationExpression } from './computeRelationExpression'
-import { DELETED_LABEL } from './consts'
-import { createUsageFallbackTokens } from './createUsageFallbackTokens'
-import { splitSentenceByWords } from './splitSentenceByWords'
 import type {
   ExpressionToken,
   RefKind,
@@ -39,7 +36,7 @@ export async function hydrateRelationEntries(relations: Relation[]): Promise<Rel
     id: relation.relationId,
     type: relation.type,
     createdAt: relation.createdAt,
-    expression: expressions[index].flatMap((token) => resolveTokens(token, maps)),
+    expression: expressions[index].map((token) => resolveToken(token, maps)),
   }))
 }
 
@@ -52,12 +49,6 @@ interface Ref {
 function getTokenRefs(token: ExpressionToken): Ref[] {
   if (token.kind === 'text') {
     return []
-  }
-  if (token.kind === 'usage') {
-    return [
-      { kind: 'sentence', id: token.sentenceId },
-      ...token.wordIds.map((id): Ref => ({ kind: 'word', id })),
-    ]
   }
   if (token.kind === 'extraction') {
     return [token.child, token.parent]
@@ -85,47 +76,25 @@ function collectRelationNameIds(refs: Ref[]): number[] {
   )
 }
 
-function resolveTokens(token: ExpressionToken, maps: ResolvedMaps): ResolvedToken[] {
+function resolveToken(token: ExpressionToken, maps: ResolvedMaps): ResolvedToken {
   if (token.kind === 'text') {
-    return [token]
-  }
-  if (token.kind === 'usage') {
-    const value = maps.sentence.get(token.sentenceId) ?? ''
-    if (!value) {
-      return createUsageFallbackTokens(
-        { kind: 'text', value: DELETED_LABEL, isMuted: true },
-        token.wordIds,
-      ).flatMap((fallback) => resolveTokens(fallback, maps))
-    }
-    const words = token.wordIds.map((id) => resolveRef({ kind: 'word', id }, maps))
-    return [
-      {
-        kind: 'usage',
-        sentenceId: token.sentenceId,
-        value,
-        segments: splitSentenceByWords(value, words),
-      },
-    ]
+    return token
   }
   if (token.kind === 'extraction') {
-    return [
-      {
-        kind: 'extraction',
-        child: resolveRef(token.child, maps),
-        parent: resolveRef(token.parent, maps),
-      },
-    ]
+    return {
+      kind: 'extraction',
+      child: resolveRef(token.child, maps),
+      parent: resolveRef(token.parent, maps),
+    }
   }
   if (token.kind === 'tag') {
-    return [
-      {
-        kind: 'tag',
-        target: resolveRef(token.target, maps),
-        word: resolveRef(token.word, maps),
-      },
-    ]
+    return {
+      kind: 'tag',
+      target: resolveRef(token.target, maps),
+      word: resolveRef(token.word, maps),
+    }
   }
-  return [resolveRef(token, maps)]
+  return resolveRef(token, maps)
 }
 
 function resolveRef(ref: Ref, maps: ResolvedMaps): ResolvedRefToken {

@@ -9,6 +9,7 @@ import { useRelationTypeDraft } from './useRelationTypeDraft'
 import { QnaSearchForm } from '../qna/search/QnaSearchForm'
 import { RecentListSection } from '../recent/RecentListPage/RecentListSection'
 import type { RecentFilter } from '../recent/types'
+import { checkIsRetiredRelation } from '../relation/retired/checkIsRetiredRelation'
 import type { Relation } from '../relation/types'
 import { TypeFilterField } from '../shared/TypeFilterField/TypeFilterField'
 
@@ -61,10 +62,11 @@ export function RelationsPage(): ReactElement {
   )
 }
 
-function createTypeFilter(types: Relation['type'][]): RecentFilter<Relation> | undefined {
-  if (!types.length) {
-    return undefined
-  }
+function createTypeFilter(types: Relation['type'][]): RecentFilter<Relation> {
   const allowed = new Set(types)
-  return { key: types.join(','), accept: (relation) => allowed.has(relation.type) }
+  return {
+    key: types.join(','),
+    accept: (relation) =>
+      !checkIsRetiredRelation(relation) && (!allowed.size || allowed.has(relation.type)),
+  }
 }

@@ -1,6 +1,4 @@
 import type { ReactElement } from 'react'
-import { useRef } from 'react'
-import { useChoiceShortcut } from './useChoiceShortcut'
 import classnames from 'classnames/bind'
 import styles from './ChoiceGroup.module.css'
 
@@ -14,29 +12,17 @@ export interface Choice<TValue> {
 interface ChoiceGroupProps<TValue> {
   choices: Choice<TValue>[]
   selected: TValue | null
-  hasKeyboardShortcut?: boolean
   onSelect: (value: TValue) => void
 }
 
 export function ChoiceGroup<TValue>({
   choices,
   selected,
-  hasKeyboardShortcut,
   onSelect,
 }: ChoiceGroupProps<TValue>): ReactElement {
-  const rootRef = useRef<HTMLDivElement>(null)
-
-  useChoiceShortcut({
-    isEnabled: !!hasKeyboardShortcut,
-    rootRef,
-    choices,
-    hasSelection: selected !== null,
-    onSelect,
-  })
-
   return (
     <div className={cx('center')}>
-      <div role="group" className={cx('root')} ref={rootRef}>
+      <div role="group" className={cx('root')}>
         {choices.map(({ label, value }) => (
           <button
             key={label}

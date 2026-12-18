@@ -1,7 +1,5 @@
 import { createNewRelation } from './createNewRelation'
-import { createAnswerWordIds } from './createAnswerWordIds'
 import { createSource, EXPLORE_SOURCE_PREFIX } from './createSource'
-import { getAnswerMode } from './getAnswerModes'
 import type { AnswerDraft, CommentDraft } from './types'
 import { addInverseNamedAssociations } from '../biRelation/addInverseNamedAssociations'
 import { RELATIONS_STORE } from '../db/consts'
@@ -34,22 +32,16 @@ export async function submitAnswer({
   comment,
   sourcePrefix,
 }: SubmitAnswerParams): Promise<number> {
-  const answerWordIds = await createAnswerWordIds(answer)
-  const ternaryWords = getTernaryWordIds(question, answerWordIds)
+  const ternaryWords = getTernaryWordIds(question)
   await assertNotDuplicateTernaryRelation(question.type, ternaryWords)
 
   const relationId = await reserveRelationId(question.type)
   try {
     const source = createSource(relationId, sourcePrefix ?? EXPLORE_SOURCE_PREFIX)
-    const answerTarget = await createTarget(
-      getAnswerMode(question.type, answer.mode),
-      answer.text,
-      source,
-    )
+    const answerTarget = await createTarget('문장', answer.text, source)
     const commentTarget = await createTarget(comment.mode, comment.text, source)
-    const newRelation = createNewRelation(question, answer, {
+    const newRelation = createNewRelation(question, {
       answer: answerTarget,
-      answerWordIds,
       comment: commentTarget,
     })
     await putRelation({ ...newRelation, relationId, createdAt: new Date() })
@@ -57,7 +49,7 @@ export async function submitAnswer({
     await discardReservedRelation(relationId)
     throw error
   }
-  if (question.type === 'NamedAssociation' && ternaryWords) {
+  if (ternaryWords) {
     await addInverseNamedAssociations(ternaryWords)
   }
   return relationId

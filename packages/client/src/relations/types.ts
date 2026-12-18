@@ -8,14 +8,13 @@ export interface RelationEntry {
 }
 
 export type ResolvedToken =
-  TextToken | ResolvedRefToken | ResolvedUsageToken | ResolvedExtractionToken | ResolvedTagToken
+  TextToken | ResolvedRefToken | ResolvedExtractionToken | ResolvedTagToken
 
-export type ExpressionToken = TextToken | RefToken | UsageToken | ExtractionToken | TagToken
+export type ExpressionToken = TextToken | RefToken | ExtractionToken | TagToken
 
 export interface TextToken {
   kind: 'text'
   value: string
-  isMuted?: boolean
 }
 
 export interface RefToken {
@@ -31,21 +30,6 @@ export interface ResolvedRefToken extends RefToken {
 }
 
 export type RefKind = 'word' | 'sentence' | 'document'
-
-export interface UsageToken {
-  kind: 'usage'
-  sentenceId: number
-  wordIds: number[]
-}
-
-export interface ResolvedUsageToken {
-  kind: 'usage'
-  sentenceId: number
-  value: string
-  segments: UsageSegment[]
-}
-
-export type UsageSegment = TextToken | ResolvedRefToken
 
 export interface ExtractionToken {
   kind: 'extraction'

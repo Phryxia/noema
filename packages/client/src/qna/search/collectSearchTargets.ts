@@ -20,17 +20,11 @@ function collectQuestionWordTargets(
   if (relation.type === 'WordExplain') {
     return [createWordTarget('word', relation.wordId, wordMap)]
   }
-  if (relation.type === 'WordsUsage') {
-    return relation.wordIds.map((wordId) => createWordTarget('word', wordId, wordMap))
-  }
-  const targets = [
+  return [
     createWordTarget('word1', relation.word1Id, wordMap),
     createWordTarget('word2', relation.word2Id, wordMap),
+    createWordTarget('word3', relation.word3Id, wordMap),
   ]
-  if ('word3Id' in relation) {
-    targets.push(createWordTarget('word3', relation.word3Id, wordMap))
-  }
-  return targets
 }
 
 function collectTextTargets(

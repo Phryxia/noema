@@ -2,7 +2,18 @@ import { replaceBiRelationWordReferencesIn } from '../biRelation/biRelationTx'
 import { RELATIONS_STORE } from '../db/consts'
 import { awaitRequest } from '../db/utils'
 import { CompoundWordIndexNames, NumericWordIndexNames } from './consts'
-import type { Relation, WordOrSentence } from './types'
+import type { WordOrSentence } from './types'
+
+interface StoredWordReferences {
+  relationId: number
+  wordId?: number
+  wordIds?: number[]
+  word1Id?: number
+  word2Id?: number
+  word3Id?: number
+  answer?: WordOrSentence | null
+  comment?: WordOrSentence
+}
 
 export async function replaceWordReferences(
   transaction: IDBTransaction,
@@ -10,7 +21,7 @@ export async function replaceWordReferences(
   toId: number,
 ): Promise<void> {
   const relationStore = transaction.objectStore(RELATIONS_STORE)
-  const targets = new Map<number, Relation>()
+  const targets = new Map<number, StoredWordReferences>()
 
   for (const indexName of NumericWordIndexNames) {
     await collectRelations(relationStore.index(indexName), fromId, targets)
@@ -29,34 +40,34 @@ export async function replaceWordReferences(
 async function collectRelations(
   index: IDBIndex,
   key: IDBValidKey,
-  targets: Map<number, Relation>,
+  targets: Map<number, StoredWordReferences>,
 ): Promise<void> {
-  const relations = await awaitRequest<Relation[]>(index.getAll(key))
+  const relations = await awaitRequest<StoredWordReferences[]>(index.getAll(key))
   relations.forEach((relation) => targets.set(relation.relationId, relation))
 }
 
-function replaceIdsInRelation(relation: Relation, fromId: number, toId: number): void {
-  if ('wordId' in relation && relation.wordId === fromId) {
+function replaceIdsInRelation(
+  relation: StoredWordReferences,
+  fromId: number,
+  toId: number,
+): void {
+  if (relation.wordId === fromId) {
     relation.wordId = toId
   }
-  if ('wordIds' in relation) {
+  if (relation.wordIds) {
     relation.wordIds = relation.wordIds.map((wordId) => (wordId === fromId ? toId : wordId))
   }
-  if ('word1Id' in relation && relation.word1Id === fromId) {
+  if (relation.word1Id === fromId) {
     relation.word1Id = toId
   }
-  if ('word2Id' in relation && relation.word2Id === fromId) {
+  if (relation.word2Id === fromId) {
     relation.word2Id = toId
   }
-  if ('word3Id' in relation && relation.word3Id === fromId) {
+  if (relation.word3Id === fromId) {
     relation.word3Id = toId
   }
-  if ('answer' in relation) {
-    replaceWordRef(relation.answer, fromId, toId)
-  }
-  if ('comment' in relation) {
-    replaceWordRef(relation.comment, fromId, toId)
-  }
+  replaceWordRef(relation.answer, fromId, toId)
+  replaceWordRef(relation.comment, fromId, toId)
 }
 
 function replaceWordRef(

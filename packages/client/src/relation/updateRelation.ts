@@ -1,10 +1,8 @@
 import { RELATIONS_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitTransaction } from '../db/utils'
-import { createAnswerWordIds } from '../explore/createAnswerWordIds'
 import { createNewRelation } from '../explore/createNewRelation'
 import { createSource } from '../explore/createSource'
-import { getAnswerMode } from '../explore/getAnswerModes'
 import type { AnswerDraft, CommentDraft } from '../explore/types'
 import { createSentence, getSentence } from '../sentence/sentence.service'
 import { createWord } from '../word/word.service'
@@ -37,17 +35,12 @@ export async function updateRelation({
     wordIds.push(await createWord(word))
   }
   const question: RelationQuestion = { type, wordIds }
-  const answerWordIds = await createAnswerWordIds(answer)
-  await assertNotDuplicateTernaryRelation(
-    type,
-    getTernaryWordIds(question, answerWordIds),
-    relationId,
-  )
+  await assertNotDuplicateTernaryRelation(type, getTernaryWordIds(question), relationId)
 
   const source = createSource(relationId, TEACH_SOURCE_PREFIX)
   const answerTarget = await resolveTarget(
     getRelationAnswer(relation),
-    getAnswerMode(type, answer.mode),
+    '문장',
     answer.text,
     source,
   )
@@ -59,11 +52,7 @@ export async function updateRelation({
   )
 
   await putRelation({
-    ...createNewRelation(question, answer, {
-      answer: answerTarget,
-      answerWordIds,
-      comment: commentTarget,
-    }),
+    ...createNewRelation(question, { answer: answerTarget, comment: commentTarget }),
     relationId,
     createdAt,
     modifiedAt: new Date(),

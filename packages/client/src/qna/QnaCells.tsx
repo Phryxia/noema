@@ -4,7 +4,6 @@ import { Link } from '@tanstack/react-router'
 import { VALUE_PREVIEW_LENGTH } from '../recent/consts'
 import { createPreview } from '../recent/utils'
 import { HighlightedText } from '../shared/HighlightedText'
-import { getSimilarityLabel } from './labels'
 import type { QnaAnswer, ResolvedText, ResolvedWord } from './types'
 
 interface QuestionCellProps {
@@ -31,26 +30,8 @@ interface AnswerCellProps {
 }
 
 export function AnswerCell({ answer, keyword }: AnswerCellProps): ReactElement {
-  if (answer.kind === 'skip') {
-    return <>회피</>
-  }
-  if (answer.kind === 'similarity') {
-    return <>{getSimilarityLabel(answer.similarity)}</>
-  }
   if (answer.kind === 'selection') {
     return <WordLink word={answer.word} keyword={keyword} />
-  }
-  if (answer.kind === 'words') {
-    return (
-      <>
-        {answer.words.map((word, index) => (
-          <Fragment key={index}>
-            {index > 0 && answer.separator}
-            <WordLink word={word} keyword={keyword} />
-          </Fragment>
-        ))}
-      </>
-    )
   }
   return <ResolvedTextLink text={answer.text} keyword={keyword} />
 }

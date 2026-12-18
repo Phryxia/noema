@@ -14,6 +14,7 @@ describe('parseRelationTypes', () => {
 
   it('알려지지 않은 유형은 버린다', () => {
     expect(parseRelationTypes('xyz,Tag,')).toEqual(['Tag'])
+    expect(parseRelationTypes('BinaryCommon,Tag,WordsUsage')).toEqual(['Tag'])
     expect(parseRelationTypes('')).toEqual([])
   })
 
@@ -28,9 +29,9 @@ describe('serializeRelationTypes', () => {
   })
 
   it('파싱과 왕복한다', () => {
-    const types = ['SentenceToWord', 'BinaryCommon', 'DocumentTitle'] as const
+    const types = ['SentenceToWord', 'NamedAssociation', 'DocumentTitle'] as const
     const serialized = serializeRelationTypes(types.slice())
-    expect(serialized).toBe('SentenceToWord,BinaryCommon,DocumentTitle')
+    expect(serialized).toBe('SentenceToWord,NamedAssociation,DocumentTitle')
     expect(parseRelationTypes(serialized)).toEqual(types)
   })
 })

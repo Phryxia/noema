@@ -37,7 +37,7 @@ export function ExploreForm({ explore }: ExploreFormProps): ReactElement {
         {draft ? (
           <>
             <QuestionPrompt draft={draft} />
-            <AnswerSection draft={draft} answer={answer} onChange={explore.setAnswer} />
+            <AnswerSection answer={answer} onChange={explore.setAnswer} />
           </>
         ) : (
           <p className={cx('loading')} aria-busy="true" />

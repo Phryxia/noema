@@ -1,7 +1,5 @@
 import { getQuestionWordIds } from '../relation/getQuestionWordIds'
 import { getRelationAnswer } from '../relation/getRelationAnswer'
-import { getRelationAnswerWordIds } from '../relation/getRelationAnswerWordIds'
-import { QuestionSpecs } from '../relation/questionSpecs'
 import type { WordRelation, WordOrSentence } from '../relation/types'
 import { resolveSentenceMap } from '../sentence/resolveSentenceMap'
 import { getWordValues } from '../word/getWordValues'
@@ -21,7 +19,6 @@ export function collectWordIds(relations: WordRelation[]): number[] {
   const ids = new Set<number>()
   for (const relation of relations) {
     getQuestionWordIds(relation).forEach((id) => ids.add(id))
-    getRelationAnswerWordIds(relation).forEach((id) => ids.add(id))
     getTextRefs(relation).forEach((ref) => {
       if (ref.type === 'word') {
         ids.add(ref.id)
@@ -89,28 +86,10 @@ function buildAnswer(
   wordMap: Map<number, string>,
   sentenceMap: Map<number, string>,
 ): QnaAnswer {
-  if (relation.type === 'BinarySimilarity') {
-    return { kind: 'similarity', similarity: relation.similarity }
-  }
-  if (relation.type === 'TernaryIsolation') {
-    return { kind: 'selection', word: words[relation.selection - 1] }
-  }
   if (relation.type === 'NamedAssociation') {
     return { kind: 'selection', word: words[2] }
   }
-  const spec = QuestionSpecs[relation.type].answer
-  if (spec.kind === 'words') {
-    return {
-      kind: 'words',
-      words: getRelationAnswerWordIds(relation).map((id) => toResolvedWord(id, wordMap)),
-      separator: spec.layout === 'composition' ? ' + ' : ', ',
-    }
-  }
-  const answer = getRelationAnswer(relation)
-  if (!answer) {
-    return { kind: 'skip' }
-  }
-  return { kind: 'text', text: resolveText(answer, wordMap, sentenceMap) }
+  return { kind: 'text', text: resolveText(relation.answer, wordMap, sentenceMap) }
 }
 
 function resolveText(

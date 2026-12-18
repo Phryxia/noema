@@ -11,7 +11,6 @@ import {
 } from './consts'
 import { pickQuestion } from './pickQuestion'
 import { submitAnswer } from './submitAnswer'
-import { loadUsageWordCount, saveUsageWordCount } from './usageWordCountStorage'
 import type { SubmitAnswerParams } from './submitAnswer'
 import type { AnswerDraft, CommentDraft, QuestionPick } from './types'
 import { WordRelationTypes } from '../relation/questionSpecs'
@@ -27,8 +26,6 @@ export interface ExploreOptions {
 export interface Explore {
   checkedTypes: WordRelationType[]
   setCheckedTypes: (checkedTypes: WordRelationType[]) => void
-  usageWordCount: number
-  setUsageWordCount: (count: number) => void
   answer: AnswerDraft
   setAnswer: (answer: AnswerDraft) => void
   comment: CommentDraft
@@ -47,11 +44,9 @@ export function useExplore(isEnabled: boolean, options?: ExploreOptions): Explor
   const [checkedTypes, setCheckedTypes] = useState<WordRelationType[]>(() =>
     loadCheckedTypes(availableTypes),
   )
-  const [usageWordCount, setUsageWordCount] = useState(loadUsageWordCount)
   const [answer, setAnswer] = useState<AnswerDraft>(EmptyAnswer)
   const [comment, setComment] = useState<CommentDraft>(EmptyComment)
   const appliedTypes = useRef<WordRelationType[]>(checkedTypes)
-  const appliedUsageWordCount = useRef(usageWordCount)
   const answerRef = useRef<HTMLDivElement>(null)
   const isFocusPending = useRef(false)
   const queryClient = useQueryClient()
@@ -62,22 +57,21 @@ export function useExplore(isEnabled: boolean, options?: ExploreOptions): Explor
     refetch,
   } = useQuery({
     queryKey: [EXPLORE_QUESTION_QUERY_KEY],
-    queryFn: () => pickQuestion(appliedTypes.current, appliedUsageWordCount.current),
+    queryFn: () => pickQuestion(appliedTypes.current),
     enabled: isEnabled,
     staleTime: Infinity,
     gcTime: 0,
   })
 
-  function draw(types: WordRelationType[], count: number): void {
+  function draw(types: WordRelationType[]): void {
     setAnswer(EmptyAnswer)
     setComment(EmptyComment)
     appliedTypes.current = types
-    appliedUsageWordCount.current = count
     void refetch()
   }
 
   function skip(): void {
-    draw(checkedTypes, usageWordCount)
+    draw(checkedTypes)
   }
 
   function updateCheckedTypes(types: WordRelationType[]): void {
@@ -86,16 +80,7 @@ export function useExplore(isEnabled: boolean, options?: ExploreOptions): Explor
     if (pick?.status === 'ok') {
       return
     }
-    draw(types, usageWordCount)
-  }
-
-  function updateUsageWordCount(count: number): void {
-    setUsageWordCount(count)
-    saveUsageWordCount(count)
-    if (pick?.status === 'ok') {
-      return
-    }
-    draw(checkedTypes, count)
+    draw(types)
   }
 
   const { mutate: submit, isPending: isSubmitting } = useMutation({
@@ -131,8 +116,6 @@ export function useExplore(isEnabled: boolean, options?: ExploreOptions): Explor
   return {
     checkedTypes,
     setCheckedTypes: updateCheckedTypes,
-    usageWordCount,
-    setUsageWordCount: updateUsageWordCount,
     answer,
     setAnswer,
     comment,

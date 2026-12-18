@@ -1,5 +1,4 @@
 import type { FormEvent, ReactElement } from 'react'
-import { FieldEdge, FieldRow } from '../FieldRow/FieldRow'
 import { RelationActions } from '../RelationActions/RelationActions'
 import { SubjectWordFields } from '../SubjectWordFields/SubjectWordFields'
 import { QuestionSpecs } from '../questionSpecs'
@@ -22,7 +21,7 @@ export function RelationForm({
   batch,
   hasRandomPick,
 }: RelationFormProps): ReactElement {
-  const { type, draft, words, answer, comment, isWordsReady, isDeleting, remove } = editor
+  const { type, draft, words, answer, comment, isDeleting, remove } = editor
   const activeBatch = batch?.isActive ? batch : null
   const { isSubmitting, isSubmittable, save } = activeBatch ?? editor
 
@@ -32,27 +31,6 @@ export function RelationForm({
   }
 
   const { subject, answer: answerSpec } = QuestionSpecs[type]
-  const subjectWordFields = (
-    <SubjectWordFields
-      words={words}
-      requiredCount={subject.minCount}
-      isCountAdjustable={subject.isCountAdjustable}
-      layout={subject.layout}
-      placeholders={subject.placeholders}
-      hasRandomPick={hasRandomPick}
-      onChange={editor.setWords}
-    />
-  )
-
-  function renderAnswer(): ReactElement | null {
-    if (answerSpec.kind === 'none') {
-      return null
-    }
-    if (answerSpec.kind === 'selection' && !isWordsReady) {
-      return <p>대상 단어를 먼저 입력하세요</p>
-    }
-    return <AnswerSection draft={draft} answer={answer} onChange={editor.setAnswer} />
-  }
 
   function renderQuestion(): ReactElement {
     if (activeBatch) {
@@ -64,19 +42,18 @@ export function RelationForm({
         />
       )
     }
-    if (answerSpec.kind === 'words' && answerSpec.layout === 'composition') {
-      return (
-        <FieldRow>
-          {subjectWordFields}
-          <FieldEdge>=</FieldEdge>
-          {renderAnswer()}
-        </FieldRow>
-      )
-    }
     return (
       <>
-        {subjectWordFields}
-        {renderAnswer()}
+        <SubjectWordFields
+          words={words}
+          requiredCount={subject.count}
+          layout={subject.layout}
+          hasRandomPick={hasRandomPick}
+          onChange={editor.setWords}
+        />
+        {answerSpec.kind === 'text' && (
+          <AnswerSection answer={answer} onChange={editor.setAnswer} />
+        )}
       </>
     )
   }

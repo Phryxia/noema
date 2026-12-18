@@ -2,7 +2,6 @@ import type { ReactElement } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ExploreForm } from '../ExploreForm/ExploreForm'
 import { QuestionTypeSelector } from '../QuestionTypeSelector/QuestionTypeSelector'
-import { UsageWordCountControl } from '../UsageWordCountControl/UsageWordCountControl'
 import { ExploreQuestionTypes, MIN_WORD_COUNT } from '../consts'
 import { useExplore } from '../useExplore'
 import { WORD_COUNT_QUERY_KEY } from '../../word/consts'
@@ -31,10 +30,6 @@ export function ExplorePage(): ReactElement {
         availableTypes={ExploreQuestionTypes}
         checkedTypes={explore.checkedTypes}
         onChange={explore.setCheckedTypes}
-      />
-      <UsageWordCountControl
-        value={explore.usageWordCount}
-        onChange={explore.setUsageWordCount}
       />
       <hr />
       <ExploreForm explore={explore} />

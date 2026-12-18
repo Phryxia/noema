@@ -42,7 +42,6 @@ export interface RelationEditor {
   draft: QuestionDraft
   formRef: RefObject<HTMLFormElement | null>
   isTypeEditable: boolean
-  isWordsReady: boolean
   isSubmitting: boolean
   isSubmittable: boolean
   isDeleting: boolean
@@ -100,9 +99,11 @@ export function useRelationEditor({
   })
 
   const draft = createRelationDraft(type, words)
-  const isWordsReady = checkSubjectWordsReady(type, words)
   const isSubmittable =
-    isWordsReady && !isSubmitting && !isDeleting && checkIsAnswerReady(draft.question, answer)
+    checkSubjectWordsReady(type, words) &&
+    !isSubmitting &&
+    !isDeleting &&
+    checkIsAnswerReady(draft.question, answer)
 
   function save(): void {
     if (!isSubmittable) {
@@ -123,7 +124,6 @@ export function useRelationEditor({
     draft,
     formRef,
     isTypeEditable,
-    isWordsReady,
     isSubmitting,
     isSubmittable,
     isDeleting,

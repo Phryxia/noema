@@ -3,6 +3,8 @@ import { computeExactMatches, computePartialMatches } from './computeSearchMatch
 import type { QnaSearchSpace } from './types'
 import type { WordRelation } from '../../relation/types'
 
+const UNRESOLVED_WORD_ID = -1
+
 function createSpace(relations: WordRelation[], words: [number, string][]): QnaSearchSpace {
   return { relations, wordMap: new Map(words), sentenceMap: new Map() }
 }
@@ -16,9 +18,10 @@ function createAssociation(
   return {
     relationId,
     createdAt: new Date(createdAt),
-    type: 'BinaryAssociation',
+    type: 'NamedAssociation',
     word1Id,
     word2Id,
+    word3Id: UNRESOLVED_WORD_ID,
   }
 }
 

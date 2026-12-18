@@ -25,6 +25,20 @@ export async function getReferencedNodeIn(
   return getNodeIn(transaction, reference.id)
 }
 
+export async function getTrieParentIn(
+  transaction: IDBTransaction,
+  node: UniversalNode,
+): Promise<UniversalNode | undefined> {
+  if (!node.inlets.length) {
+    return undefined
+  }
+  const parentEdge = await getEntityIn(transaction, node.inlets[0])
+  if (parentEdge?.type !== 'edge') {
+    return undefined
+  }
+  return getNodeIn(transaction, parentEdge.from)
+}
+
 export async function getTrieRootIn(
   transaction: IDBTransaction,
 ): Promise<UniversalNode | undefined> {

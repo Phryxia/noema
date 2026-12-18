@@ -109,9 +109,58 @@ export async function deleteEdgeIn(transaction: IDBTransaction, id: string): Pro
   store.delete(id)
 }
 
+export async function rewireEdgeIn(
+  transaction: IDBTransaction,
+  id: string,
+  from: string,
+  to: string,
+): Promise<UniversalEdge> {
+  const edge = await getEntityIn(transaction, id)
+  if (edge?.type !== 'edge') {
+    throw new Error(`존재하지 않는 간선: ${id}`)
+  }
+  if (from !== edge.from) {
+    await requireNodeIn(transaction, from)
+  }
+  if (to !== edge.to) {
+    await requireNodeIn(transaction, to)
+  }
+  await updateNodeIn(transaction, edge.from, (node) => ({
+    ...node,
+    outlets: node.outlets.filter((edgeId) => edgeId !== id),
+  }))
+  await updateNodeIn(transaction, edge.to, (node) => ({
+    ...node,
+    inlets: node.inlets.filter((edgeId) => edgeId !== id),
+  }))
+  await updateNodeIn(transaction, from, (node) => ({
+    ...node,
+    outlets: appendUniqueId(node.outlets, id),
+  }))
+  await updateNodeIn(transaction, to, (node) => ({
+    ...node,
+    inlets: appendUniqueId(node.inlets, id),
+  }))
+  const updated: UniversalEdge = { ...edge, from, to }
+  transaction.objectStore(UNIVERSAL_ENTITIES_STORE).put(updated)
+  return updated
+}
+
 export async function deleteNodeIn(transaction: IDBTransaction, id: string): Promise<void> {
   await requireNodeIn(transaction, id)
   transaction.objectStore(UNIVERSAL_ENTITIES_STORE).delete(id)
+}
+
+async function updateNodeIn(
+  transaction: IDBTransaction,
+  id: string,
+  update: (node: UniversalNode) => UniversalNode,
+): Promise<void> {
+  const node = await getEntityIn(transaction, id)
+  if (node?.type !== 'node') {
+    return
+  }
+  transaction.objectStore(UNIVERSAL_ENTITIES_STORE).put(update(node))
 }
 
 async function requireEntityIn(

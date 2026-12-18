@@ -15,6 +15,12 @@ export interface LegacyConversionReport {
   missingTargets: number
 }
 
+export interface LegacySideConversionReport {
+  recentSlots: number
+  biRelations: number
+  unmappedBiRelationIds: number[]
+}
+
 export interface LegacyTrieNode {
   nodeId: number
   parentNodeId?: number

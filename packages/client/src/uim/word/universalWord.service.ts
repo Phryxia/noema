@@ -12,6 +12,7 @@ import {
   renameUniversalWordIn,
   restoreUniversalWordValueIn,
 } from './universalWordTx'
+import { countUniversalWordsIn, readWordIdsAtIn } from './wordSampleTx'
 
 export function upsertUniversalWord(value: string): Promise<AddedUniversalWord> {
   return runWriteTransaction(UniversalWordStoreNames, (transaction) =>
@@ -51,6 +52,26 @@ export async function getUniversalWordId(value: string): Promise<string | null> 
 export async function getUniversalWordValue(wordId: string): Promise<string | null> {
   const db = await openNoemaDB()
   return restoreUniversalWordValueIn(db.transaction(UniversalWordStoreNames), wordId)
+}
+
+export async function getUniversalWordValues(wordIds: string[]): Promise<(string | null)[]> {
+  const db = await openNoemaDB()
+  const transaction = db.transaction(UniversalWordStoreNames)
+  const values: (string | null)[] = []
+  for (const wordId of wordIds) {
+    values.push(await restoreUniversalWordValueIn(transaction, wordId))
+  }
+  return values
+}
+
+export async function getUniversalWordCount(): Promise<number> {
+  const db = await openNoemaDB()
+  return countUniversalWordsIn(db.transaction(UniversalWordStoreNames))
+}
+
+export async function getUniversalWordIdsAt(ascendingOrders: number[]): Promise<string[]> {
+  const db = await openNoemaDB()
+  return readWordIdsAtIn(db.transaction(UniversalWordStoreNames), ascendingOrders)
 }
 
 export async function getUniversalWordsByPrefix(

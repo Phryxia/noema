@@ -1,13 +1,13 @@
 import type { ResolvedDocument, ResolvedSentence } from '../d2s/types'
 import type { ResolvedWord } from '../qna/types'
 
-export type TagTarget = { type: 'sentence'; id: number } | { type: 'document'; id: number }
+export type TagTarget = { type: 'sentence'; id: string } | { type: 'document'; id: string }
 
 export type ResolvedTagTarget =
   ({ type: 'sentence' } & ResolvedSentence) | ({ type: 'document' } & ResolvedDocument)
 
 export interface TagEntry {
-  id: number
+  id: string
   createdAt: Date
   word: ResolvedWord
   target: ResolvedTagTarget

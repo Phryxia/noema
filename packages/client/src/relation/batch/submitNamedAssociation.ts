@@ -29,8 +29,8 @@ export async function submitNamedAssociation(tuple: ResolvedWord[]): Promise<Bat
 }
 
 async function resolveOutcome(
-  duplicateId: number | null,
-  wordIds: number[],
+  duplicateId: string | null,
+  wordIds: string[],
 ): Promise<Pick<BatchResultEntry, 'id' | 'outcome'>> {
   if (duplicateId !== null) {
     return { id: duplicateId, outcome: { kind: 'duplicate' } }

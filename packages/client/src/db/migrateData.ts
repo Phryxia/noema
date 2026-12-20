@@ -2,24 +2,38 @@ import {
   DOCUMENT_TITLE_VERSION,
   RECENT_TITLE_SENTENCES_VERSION,
   RETIRED_RELATION_REMOVAL_VERSION,
+  UNIVERSAL_FLIP_VERSION,
 } from './consts'
 import { clearAndBackfillCountLogs } from './countLog/backfill'
 import { mergeTitlesIntoRecentSentences } from './documentTitle/mergeTitlesIntoRecentSentences'
 import { migrateDocumentTitles } from './documentTitle/migrateDocumentTitles'
 import { migrateRetiredRelations } from './retiredRelation/migrateRetiredRelations'
+import { convertLegacyDataIn } from '../uim/legacy/convertLegacyTx'
+import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
 
 export async function migrateData(
   transaction: IDBTransaction,
   oldVersion: number,
 ): Promise<void> {
-  if (oldVersion >= RETIRED_RELATION_REMOVAL_VERSION) {
+  if (oldVersion >= UNIVERSAL_FLIP_VERSION) {
     return
   }
+  if (oldVersion < RETIRED_RELATION_REMOVAL_VERSION) {
+    await migrateLegacyStores(transaction, oldVersion)
+  }
+  await convertLegacyDataIn(transaction)
+  await convertLegacySideStoresIn(transaction)
+  await clearAndBackfillCountLogs(transaction)
+}
+
+async function migrateLegacyStores(
+  transaction: IDBTransaction,
+  oldVersion: number,
+): Promise<void> {
   if (oldVersion < DOCUMENT_TITLE_VERSION) {
     await migrateDocumentTitles(transaction)
   } else if (oldVersion < RECENT_TITLE_SENTENCES_VERSION) {
     await mergeTitlesIntoRecentSentences(transaction)
   }
   await migrateRetiredRelations(transaction)
-  await clearAndBackfillCountLogs(transaction)
 }

@@ -6,8 +6,8 @@ export const BiRelationWordIndexNames = [WORD_ID_INDEX, INVERSE_WORD_ID_INDEX]
 
 export async function findBiRelationIdIn(
   transaction: IDBTransaction,
-  wordId: number,
-  inverseWordId: number,
+  wordId: string,
+  inverseWordId: string,
   excludeBiRelationId?: number,
 ): Promise<number | null> {
   const candidates = await getBiRelationsByWordIdIn(transaction, wordId)
@@ -21,7 +21,7 @@ export async function findBiRelationIdIn(
 
 export function getBiRelationsByWordIdIn(
   transaction: IDBTransaction,
-  wordId: number,
+  wordId: string,
 ): Promise<BiRelation[]> {
   return awaitRequest<BiRelation[]>(
     transaction.objectStore(BI_RELATIONS_STORE).index(WORD_ID_INDEX).getAll(wordId),
@@ -30,8 +30,8 @@ export function getBiRelationsByWordIdIn(
 
 export function addBiRelationIn(
   transaction: IDBTransaction,
-  wordId: number,
-  inverseWordId: number,
+  wordId: string,
+  inverseWordId: string,
   createdAt: Date,
 ): void {
   const biRelation: Omit<BiRelation, 'biRelationId'> = { wordId, inverseWordId, createdAt }
@@ -40,7 +40,7 @@ export function addBiRelationIn(
 
 export async function hasBiRelationWordReferencesIn(
   transaction: IDBTransaction,
-  nodeId: number,
+  nodeId: string,
 ): Promise<boolean> {
   const store = transaction.objectStore(BI_RELATIONS_STORE)
   for (const indexName of BiRelationWordIndexNames) {
@@ -53,8 +53,8 @@ export async function hasBiRelationWordReferencesIn(
 
 export async function replaceBiRelationWordReferencesIn(
   transaction: IDBTransaction,
-  fromId: number,
-  toId: number,
+  fromId: string,
+  toId: string,
 ): Promise<void> {
   const store = transaction.objectStore(BI_RELATIONS_STORE)
   const targets = new Map<number, BiRelation>()

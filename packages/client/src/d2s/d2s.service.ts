@@ -1,33 +1,18 @@
-import { DOCUMENT_ID_INDEX, RELATIONS_STORE, SENTENCE_ID_INDEX } from '../db/consts'
-import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitRequest } from '../db/utils'
-import type { DocumentToSentenceRelation, Relation } from '../relation/types'
+import { getRelationsBySide } from '../relation/getRelationsBySide'
+import type { DocumentToSentenceRelation } from '../relation/types'
 
 export function getDocumentToSentenceRelationsByDocument(
-  documentId: number,
+  documentId: string,
 ): Promise<DocumentToSentenceRelation[]> {
-  return getRelationsByIndex(DOCUMENT_ID_INDEX, documentId)
+  return getRelationsBySide<DocumentToSentenceRelation>(
+    documentId,
+    'from',
+    'DocumentToSentence',
+  )
 }
 
 export function getDocumentToSentenceRelationsBySentence(
-  sentenceId: number,
+  sentenceId: string,
 ): Promise<DocumentToSentenceRelation[]> {
-  return getRelationsByIndex(SENTENCE_ID_INDEX, sentenceId)
-}
-
-async function getRelationsByIndex(
-  indexName: string,
-  key: number,
-): Promise<DocumentToSentenceRelation[]> {
-  if (!Number.isInteger(key)) {
-    return []
-  }
-  const db = await openNoemaDB()
-  const relationStore = db.transaction(RELATIONS_STORE).objectStore(RELATIONS_STORE)
-  const relations = await awaitRequest<Relation[]>(relationStore.index(indexName).getAll(key))
-  return relations.filter(checkIsDocumentToSentence)
-}
-
-function checkIsDocumentToSentence(relation: Relation): relation is DocumentToSentenceRelation {
-  return relation.type === 'DocumentToSentence'
+  return getRelationsBySide<DocumentToSentenceRelation>(sentenceId, 'to', 'DocumentToSentence')
 }

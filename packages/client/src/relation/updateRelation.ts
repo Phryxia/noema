@@ -1,20 +1,24 @@
-import { RELATIONS_STORE } from '../db/consts'
-import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitTransaction } from '../db/utils'
 import { createNewRelation } from '../explore/createNewRelation'
 import { createSource } from '../explore/createSource'
 import type { AnswerDraft, CommentDraft } from '../explore/types'
-import { createSentence, getSentence } from '../sentence/sentence.service'
-import { createWord } from '../word/word.service'
+import { readSentenceIn } from '../sentence/sentenceTx'
+import { updateUniversalRelationIn } from '../uim/relation/universalRelationTx'
+import { runWriteTransaction } from '../uim/runWriteTransaction'
 import type { TextWriterMode } from '../writer/types'
-import { assertNotDuplicateTernaryRelation } from './assertNotDuplicateTernaryRelation'
+import { assertNotDuplicateTernaryRelationIn } from './assertNotDuplicateTernaryRelation'
 import { TEACH_SOURCE_PREFIX } from './consts'
 import { getRelationAnswer } from './getRelationAnswer'
 import { getTernaryWordIds } from './getTernaryWordIds'
-import type { NewRelation, RelationQuestion, WordRelation, WordOrSentence } from './types'
-
-type StoredRelation = NewRelation &
-  Pick<WordRelation, 'relationId' | 'createdAt' | 'modifiedAt'>
+import { toNewUniversalRelation } from './relationAdapterTx'
+import {
+  addWordsIn,
+  createTargetIn,
+  createWriteCounts,
+  recordWriteCounts,
+  RelationWriteStoreNames,
+} from './relationWriteTx'
+import type { WriteCounts } from './relationWriteTx'
+import type { RelationQuestion, WordRelation, WordOrSentence } from './types'
 
 export interface UpdateRelationParams {
   relation: WordRelation
@@ -23,71 +27,69 @@ export interface UpdateRelationParams {
   comment: CommentDraft
 }
 
-export async function updateRelation({
-  relation,
-  words,
-  answer,
-  comment,
-}: UpdateRelationParams): Promise<void> {
-  const { relationId, createdAt, type } = relation
-  const wordIds: number[] = []
-  for (const word of words.filter(Boolean)) {
-    wordIds.push(await createWord(word))
-  }
-  const question: RelationQuestion = { type, wordIds }
-  await assertNotDuplicateTernaryRelation(type, getTernaryWordIds(question), relationId)
-
-  const source = createSource(relationId, TEACH_SOURCE_PREFIX)
-  const answerTarget = await resolveTarget(
-    getRelationAnswer(relation),
-    '문장',
-    answer.text,
-    source,
+export async function updateRelation(params: UpdateRelationParams): Promise<void> {
+  const counts = createWriteCounts()
+  await runWriteTransaction(RelationWriteStoreNames, (transaction) =>
+    updateRelationIn(transaction, params, counts),
   )
-  const commentTarget = await resolveTarget(
-    relation.comment,
-    comment.mode,
-    comment.text,
-    source,
-  )
-
-  await putRelation({
-    ...createNewRelation(question, { answer: answerTarget, comment: commentTarget }),
-    relationId,
-    createdAt,
-    modifiedAt: new Date(),
-  })
+  await recordWriteCounts(counts)
 }
 
-async function resolveTarget(
-  previous: WordOrSentence | null | undefined,
-  mode: TextWriterMode,
-  text: string,
-  fallbackSource: string,
-): Promise<WordOrSentence | null> {
-  if (!text) {
-    return null
-  }
-  if (mode === '단어') {
-    return { type: 'word', id: await createWord(text) }
-  }
-  if (previous?.type !== 'sentence') {
-    return { type: 'sentence', id: await createSentence(text, fallbackSource) }
-  }
+async function updateRelationIn(
+  transaction: IDBTransaction,
+  { relation, words, answer, comment }: UpdateRelationParams,
+  counts: WriteCounts,
+): Promise<void> {
+  const { relationId, type } = relation
+  const wordIds = await addWordsIn(transaction, words.filter(Boolean), counts)
+  const question: RelationQuestion = { type, wordIds }
+  await assertNotDuplicateTernaryRelationIn(
+    transaction,
+    type,
+    getTernaryWordIds(question),
+    relationId,
+  )
 
-  const sentence = await getSentence(previous.id)
+  const source = createSource(relationId, TEACH_SOURCE_PREFIX)
+  const answerTarget = await resolveTargetIn(
+    transaction,
+    getRelationAnswer(relation),
+    { mode: '문장', text: answer.text },
+    source,
+    counts,
+  )
+  const commentTarget = await resolveTargetIn(
+    transaction,
+    relation.comment,
+    comment,
+    source,
+    counts,
+  )
+  const newRelation = createNewRelation(question, {
+    answer: answerTarget,
+    comment: commentTarget,
+  })
+  await updateUniversalRelationIn(
+    transaction,
+    relationId,
+    toNewUniversalRelation(newRelation),
+    new Date(),
+  )
+}
+
+async function resolveTargetIn(
+  transaction: IDBTransaction,
+  previous: WordOrSentence | null | undefined,
+  { mode, text }: { mode: TextWriterMode; text: string },
+  fallbackSource: string,
+  counts: WriteCounts,
+): Promise<WordOrSentence | null> {
+  if (!text || mode === '단어' || previous?.type !== 'sentence') {
+    return createTargetIn(transaction, mode, text, fallbackSource, counts)
+  }
+  const sentence = await readSentenceIn(transaction, previous.id)
   if (sentence?.value === text) {
     return previous
   }
-  return {
-    type: 'sentence',
-    id: await createSentence(text, sentence?.source ?? fallbackSource),
-  }
-}
-
-async function putRelation(relation: StoredRelation): Promise<void> {
-  const db = await openNoemaDB()
-  const transaction = db.transaction(RELATIONS_STORE, 'readwrite')
-  transaction.objectStore(RELATIONS_STORE).put(relation)
-  await awaitTransaction(transaction)
+  return createTargetIn(transaction, mode, text, sentence?.source ?? fallbackSource, counts)
 }

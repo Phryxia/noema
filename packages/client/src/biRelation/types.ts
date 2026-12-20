@@ -1,7 +1,7 @@
 export interface BiRelation {
   biRelationId: number
-  wordId: number
-  inverseWordId: number
+  wordId: string
+  inverseWordId: string
   createdAt: Date
   modifiedAt?: Date
 }

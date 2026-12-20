@@ -12,6 +12,6 @@ export interface SearchTarget {
 
 export interface QnaSearchSpace {
   relations: WordRelation[]
-  wordMap: Map<number, string>
-  sentenceMap: Map<number, string>
+  wordMap: Map<string, string>
+  sentenceMap: Map<string, string>
 }

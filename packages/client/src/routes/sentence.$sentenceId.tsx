@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { SentenceDocuments } from '../d2s/SentenceDocuments/SentenceDocuments'
 import { SentenceWords } from '../s2w/SentenceWords/SentenceWords'
@@ -9,8 +9,15 @@ import { SentenceWriter } from '../sentence/SentenceWriter/SentenceWriter'
 import { MetaFields } from '../meta/MetaFields/MetaFields'
 import { TAG_RELATIONS_QUERY_KEY } from '../tag/consts'
 import { getTagEntries } from '../tag/tag.service'
+import { findLegacyRedirectId } from '../uim/legacy/findLegacyRedirectId'
 
 export const Route = createFileRoute('/sentence/$sentenceId')({
+  beforeLoad: async ({ params }) => {
+    const sentenceId = await findLegacyRedirectId('sentence', params.sentenceId)
+    if (sentenceId) {
+      throw redirect({ to: '/sentence/$sentenceId', params: { sentenceId }, replace: true })
+    }
+  },
   component: SentencePage,
 })
 
@@ -19,11 +26,11 @@ function SentencePage(): ReactElement {
   const navigate = useNavigate()
   const { data: sentence, isPending } = useQuery({
     queryKey: [SENTENCE_QUERY_KEY, sentenceId],
-    queryFn: () => getSentence(Number(sentenceId)),
+    queryFn: () => getSentence(sentenceId),
   })
   const { data: tags, isPending: isTagsPending } = useQuery({
     queryKey: [TAG_RELATIONS_QUERY_KEY, 'sentence', sentenceId],
-    queryFn: () => getTagEntries({ type: 'sentence', id: Number(sentenceId) }),
+    queryFn: () => getTagEntries({ type: 'sentence', id: sentenceId }),
   })
 
   if (isPending || isTagsPending) {

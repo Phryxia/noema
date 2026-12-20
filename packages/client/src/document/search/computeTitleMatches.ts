@@ -9,7 +9,7 @@ export interface TitleMatches {
 
 export function computeTitleMatches(
   rows: RecentEntry[],
-  titleMap: Map<number, ResolvedTitle>,
+  titleMap: Map<string, ResolvedTitle>,
   query: string,
 ): TitleMatches {
   const { checkIsExact, checkIsPartial } = createKeywordMatcher(query)

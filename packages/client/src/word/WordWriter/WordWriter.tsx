@@ -45,7 +45,7 @@ export function WordWriter({ isEditable }: WordWriterProps): ReactElement {
     enabled: !!throttledValue,
   })
   const isChecking = throttledValue !== value || isFetching
-  const isExisting = !isChecking && typeof existingNodeId === 'number'
+  const isExisting = !isChecking && typeof existingNodeId === 'string'
   const isSaveable = !!value && isEditable && !isPending && !isChecking && !isExisting
 
   function handleSubmit(event: FormEvent): void {

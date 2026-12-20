@@ -1,18 +1,9 @@
-import { RELATIONS_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitTransaction } from '../db/utils'
 import { recordDeletion } from '../statistic/statistic.service'
-import { getRelation } from './getRelation'
+import { deleteUniversalRelation } from '../uim/relation/universalRelation.service'
 
-export async function deleteRelation(relationId: number): Promise<void> {
-  const relation = await getRelation(relationId)
-  if (!relation) {
-    return
+export async function deleteRelation(relationId: string): Promise<void> {
+  if (await deleteUniversalRelation(relationId)) {
+    recordDeletion(await openNoemaDB(), 'relationCount')
   }
-
-  const db = await openNoemaDB()
-  const transaction = db.transaction(RELATIONS_STORE, 'readwrite')
-  transaction.objectStore(RELATIONS_STORE).delete(relationId)
-  await awaitTransaction(transaction)
-  recordDeletion(db, 'relationCount')
 }

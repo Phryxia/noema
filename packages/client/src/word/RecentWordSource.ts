@@ -1,11 +1,11 @@
-import { WORD_NODES_STORE } from '../db/consts'
-import { toRecentEntry } from '../recent/recent.service'
+import { UNIVERSAL_WORD_CREATED_AT_INDEX } from '../db/consts'
+import { createRecentEntryReader } from '../recent/recent.service'
 import type { RecentEntry, RecentSource } from '../recent/types'
 import { getWordValues } from './getWordValues'
 
 export const RecentWordSource: RecentSource = {
-  storeName: WORD_NODES_STORE,
-  toEntry: toRecentEntry,
+  indexName: UNIVERSAL_WORD_CREATED_AT_INDEX,
+  toEntry: createRecentEntryReader('wordCreatedAt'),
   hydrate: restoreEntryValues,
 }
 

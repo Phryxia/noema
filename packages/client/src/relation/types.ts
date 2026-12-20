@@ -1,6 +1,6 @@
 export interface WordOrSentence {
   type: 'word' | 'sentence'
-  id: number
+  id: string
 }
 
 export interface SentenceRef extends WordOrSentence {
@@ -8,7 +8,7 @@ export interface SentenceRef extends WordOrSentence {
 }
 
 export interface RelationBase {
-  relationId: number
+  relationId: string
   createdAt: Date
   modifiedAt?: Date
 }
@@ -18,50 +18,50 @@ export interface WordRelationBase extends RelationBase {
 }
 
 export interface TernaryWords {
-  word1Id: number
-  word2Id: number
-  word3Id: number
+  word1Id: string
+  word2Id: string
+  word3Id: string
 }
 
 export type WordKey = keyof TernaryWords
 
 export interface DocumentToSentenceRelation extends RelationBase {
   type: 'DocumentToSentence'
-  documentId: number
-  sentenceId: number
+  documentId: string
+  sentenceId: string
 }
 
 export interface DocumentTitleRelation extends RelationBase {
   type: 'DocumentTitle'
-  documentId: number
-  sentenceId: number
+  documentId: string
+  sentenceId: string
 }
 
 export interface SentenceToWordRelation extends RelationBase {
   type: 'SentenceToWord'
-  sentenceId: number
-  wordId: number
+  sentenceId: string
+  wordId: string
 }
 
 interface TagRelationBase extends RelationBase {
   type: 'Tag'
-  wordId: number
+  wordId: string
   comment?: WordOrSentence
 }
 
 export interface SentenceTagRelation extends TagRelationBase {
-  sentenceId: number
+  sentenceId: string
 }
 
 export interface DocumentTagRelation extends TagRelationBase {
-  documentId: number
+  documentId: string
 }
 
 export type TagRelation = SentenceTagRelation | DocumentTagRelation
 
 export interface WordExplainRelation extends WordRelationBase {
   type: 'WordExplain'
-  wordId: number
+  wordId: string
   answer: SentenceRef
 }
 
@@ -78,7 +78,7 @@ export type WordRelationType = WordRelation['type']
 
 export interface RelationQuestion {
   type: WordRelationType
-  wordIds: number[]
+  wordIds: string[]
 }
 
 export type Relation =

@@ -83,12 +83,13 @@ export async function readUniversalRelationIn(
   id: string,
 ): Promise<UniversalRelation | null> {
   const edge = await getRelationEdgeIn(transaction, id)
-  if (!edge) {
-    return null
-  }
+  return edge ? toUniversalRelation(edge) : null
+}
+
+export function toUniversalRelation(edge: UniversalEdge): UniversalRelation {
   const { props } = edge
   const relation: UniversalRelation = {
-    id,
+    id: edge.id,
     type: props.type as UniversalRelationType,
     from: edge.from,
     to: edge.to,

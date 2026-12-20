@@ -12,10 +12,10 @@ import { WordField } from '../WordField/WordField'
 import { WordReplaceDialog } from '../WordReplaceDialog/WordReplaceDialog'
 import { WordSuggestion } from '../WordSuggestion/WordSuggestion'
 import { useSuggestionFocus } from '../useSuggestionFocus'
-import type { TrieNode } from '../types'
+import type { WordNode } from '../types'
 
 interface WordEditorProps {
-  node: TrieNode
+  node: WordNode
   word: string
   onRenamed: (newValue: string) => void
   onDeleted: () => void
@@ -107,7 +107,7 @@ export function WordEditor({
 }
 
 async function submitWord(
-  nodeId: number,
+  nodeId: string,
   value: string,
   onRenamed: (newValue: string) => void,
 ): Promise<void> {

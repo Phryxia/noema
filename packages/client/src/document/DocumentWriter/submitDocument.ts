@@ -26,7 +26,7 @@ async function saveDocument(
   document: Document | undefined,
   initialTitle: string,
   draft: DocumentDraft,
-): Promise<number> {
+): Promise<string> {
   if (!document) {
     return createDocument(draft.title, draft.value, draft.source)
   }

@@ -3,16 +3,16 @@ import { computeExactMatches, computePartialMatches } from './computeSearchMatch
 import type { QnaSearchSpace } from './types'
 import type { WordRelation } from '../../relation/types'
 
-const UNRESOLVED_WORD_ID = -1
+const UNRESOLVED_WORD_ID = 'w-unresolved'
 
-function createSpace(relations: WordRelation[], words: [number, string][]): QnaSearchSpace {
+function createSpace(relations: WordRelation[], words: [string, string][]): QnaSearchSpace {
   return { relations, wordMap: new Map(words), sentenceMap: new Map() }
 }
 
 function createAssociation(
-  relationId: number,
-  word1Id: number,
-  word2Id: number,
+  relationId: string,
+  word1Id: string,
+  word2Id: string,
   createdAt = 0,
 ): WordRelation {
   return {
@@ -25,7 +25,7 @@ function createAssociation(
   }
 }
 
-function getIds(relations: WordRelation[]): number[] {
+function getIds(relations: WordRelation[]): string[] {
   return relations.map((relation) => relation.relationId)
 }
 
@@ -33,107 +33,107 @@ describe('computeExactMatches', () => {
   it('word 필드 일치가 word2 필드 일치보다 앞선다', () => {
     const space = createSpace(
       [
-        createAssociation(1, 2, 1),
+        createAssociation('r1', 'w2', 'w1'),
         {
-          relationId: 2,
+          relationId: 'r2',
           createdAt: new Date(0),
           type: 'WordExplain',
-          wordId: 1,
-          answer: { type: 'sentence', id: 10 },
+          wordId: 'w1',
+          answer: { type: 'sentence', id: 's10' },
         },
       ],
       [
-        [1, '사과'],
-        [2, '배'],
+        ['w1', '사과'],
+        ['w2', '배'],
       ],
     )
-    expect(getIds(computeExactMatches(space, '사과'))).toEqual([2, 1])
+    expect(getIds(computeExactMatches(space, '사과'))).toEqual(['r2', 'r1'])
   })
 
   it('단어형 comment 일치가 문장형 comment 일치보다 앞선다', () => {
     const wordComment: WordRelation = {
-      relationId: 1,
+      relationId: 'r1',
       createdAt: new Date(0),
       type: 'WordExplain',
-      wordId: 2,
-      answer: { type: 'sentence', id: 11 },
-      comment: { type: 'word', id: 1 },
+      wordId: 'w2',
+      answer: { type: 'sentence', id: 's11' },
+      comment: { type: 'word', id: 'w1' },
     }
     const sentenceComment: WordRelation = {
-      relationId: 2,
+      relationId: 'r2',
       createdAt: new Date(0),
       type: 'WordExplain',
-      wordId: 3,
-      answer: { type: 'sentence', id: 11 },
-      comment: { type: 'sentence', id: 10 },
+      wordId: 'w3',
+      answer: { type: 'sentence', id: 's11' },
+      comment: { type: 'sentence', id: 's10' },
     }
     const space: QnaSearchSpace = {
       relations: [sentenceComment, wordComment],
       wordMap: new Map([
-        [1, '사과'],
-        [2, '배'],
-        [3, '포도'],
+        ['w1', '사과'],
+        ['w2', '배'],
+        ['w3', '포도'],
       ]),
-      sentenceMap: new Map([[10, '사과']]),
+      sentenceMap: new Map([['s10', '사과']]),
     }
-    expect(getIds(computeExactMatches(space, '사과'))).toEqual([1, 2])
+    expect(getIds(computeExactMatches(space, '사과'))).toEqual(['r1', 'r2'])
   })
 
   it('순위가 같으면 createdAt 내림차순, 동시각이면 relationId 내림차순이다', () => {
     const space = createSpace(
       [
-        createAssociation(1, 1, 2, 1000),
-        createAssociation(2, 1, 2, 2000),
-        createAssociation(3, 1, 2, 2000),
+        createAssociation('r1', 'w1', 'w2', 1000),
+        createAssociation('r2', 'w1', 'w2', 2000),
+        createAssociation('r3', 'w1', 'w2', 2000),
       ],
       [
-        [1, '사과'],
-        [2, '배'],
+        ['w1', '사과'],
+        ['w2', '배'],
       ],
     )
-    expect(getIds(computeExactMatches(space, '사과'))).toEqual([3, 2, 1])
+    expect(getIds(computeExactMatches(space, '사과'))).toEqual(['r3', 'r2', 'r1'])
   })
 })
 
 describe('computePartialMatches', () => {
   it('정확히 일치한 관계는 다른 필드가 부분 일치해도 제외된다', () => {
     const space = createSpace(
-      [createAssociation(1, 1, 2), createAssociation(2, 3, 4)],
+      [createAssociation('r1', 'w1', 'w2'), createAssociation('r2', 'w3', 'w4')],
       [
-        [1, '사과'],
-        [2, '사과나무'],
-        [3, '사과즙'],
-        [4, '배'],
+        ['w1', '사과'],
+        ['w2', '사과나무'],
+        ['w3', '사과즙'],
+        ['w4', '배'],
       ],
     )
-    expect(getIds(computePartialMatches(space, '사과'))).toEqual([2])
+    expect(getIds(computePartialMatches(space, '사과'))).toEqual(['r2'])
   })
 
   it('값 길이 오름차순, 같으면 사전순, 같으면 필드 순위로 정렬한다', () => {
     const space = createSpace(
       [
-        createAssociation(1, 1, 5),
-        createAssociation(2, 2, 5),
-        createAssociation(3, 3, 5),
-        createAssociation(4, 5, 4),
+        createAssociation('r1', 'w1', 'w5'),
+        createAssociation('r2', 'w2', 'w5'),
+        createAssociation('r3', 'w3', 'w5'),
+        createAssociation('r4', 'w5', 'w4'),
       ],
       [
-        [1, '사과나무'],
-        [2, '사과즙'],
-        [3, '옛사과즙'],
-        [4, '사과나무'],
-        [5, '배'],
+        ['w1', '사과나무'],
+        ['w2', '사과즙'],
+        ['w3', '옛사과즙'],
+        ['w4', '사과나무'],
+        ['w5', '배'],
       ],
     )
-    expect(getIds(computePartialMatches(space, '사과'))).toEqual([2, 1, 4, 3])
+    expect(getIds(computePartialMatches(space, '사과'))).toEqual(['r2', 'r1', 'r4', 'r3'])
   })
 
   it('연속 부분 문자열만 인정하며 흩어진 글자는 불일치다', () => {
     const space = createSpace(
-      [createAssociation(1, 1, 2)],
+      [createAssociation('r1', 'w1', 'w2')],
       [
-        [1, '사과나무'],
-        [2, '배'],
+        ['w1', '사과나무'],
+        ['w2', '배'],
       ],
     )
     expect(computePartialMatches(space, '사나')).toEqual([])
@@ -142,12 +142,12 @@ describe('computePartialMatches', () => {
 
   it('공백 검색어도 공백을 포함한 값과 일치한다', () => {
     const space = createSpace(
-      [createAssociation(1, 1, 2)],
+      [createAssociation('r1', 'w1', 'w2')],
       [
-        [1, '사 과'],
-        [2, '배'],
+        ['w1', '사 과'],
+        ['w2', '배'],
       ],
     )
-    expect(getIds(computePartialMatches(space, ' '))).toEqual([1])
+    expect(getIds(computePartialMatches(space, ' '))).toEqual(['r1'])
   })
 })

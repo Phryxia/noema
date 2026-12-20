@@ -30,13 +30,13 @@ export async function findBiRelationIdByValues(
   return findBiRelationIdIn(transaction, wordId, inverseWordId, excludeBiRelationId)
 }
 
-export async function getInverseWordMap(nodeIds: number[]): Promise<Map<number, string[]>> {
+export async function getInverseWordMap(nodeIds: string[]): Promise<Map<string, string[]>> {
   if (!nodeIds.length) {
     return new Map()
   }
   const db = await openNoemaDB()
   const transaction = db.transaction(BI_RELATIONS_STORE)
-  const inverseIdsByNodeId = new Map<number, number[]>()
+  const inverseIdsByNodeId = new Map<string, string[]>()
   for (const nodeId of nodeIds) {
     const biRelations = await getBiRelationsByWordIdIn(transaction, nodeId)
     if (biRelations.length) {

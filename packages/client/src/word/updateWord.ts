@@ -1,94 +1,85 @@
-import { WORD_NODES_STORE } from '../db/consts'
+import { replaceBiRelationWordReferencesIn } from '../biRelation/biRelationTx'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitRequest, awaitTransaction } from '../db/utils'
-import { replaceWordReferences } from '../relation/replaceWordReferences'
 import { recordDeletion } from '../statistic/statistic.service'
+import { RecentWordQueue } from '../uim/recent/consts'
+import { listRecentSlotsIn, rewriteRecentSlotsIn } from '../uim/recent/recentQueueTx'
+import { replaceReferencesIn } from '../uim/relation/relationLookupTx'
+import { runWriteTransaction } from '../uim/runWriteTransaction'
+import { readUniversalWordIn } from '../uim/word/readWordTx'
+import { deleteUniversalWordIn, renameUniversalWordIn } from '../uim/word/universalWordTx'
 import { WordRewriteStoreNames } from './consts'
-import type { TrieNode } from './types'
-import {
-  hasRecentWord,
-  insertWordPath,
-  markAsWord,
-  rewriteRecentSlots,
-  unmarkAndPrune,
-  walkToNode,
-} from './wordTx'
 
 export type UpdateWordResult =
   | { type: 'noop' }
   | { type: 'merge-required' }
-  | { type: 'renamed'; nodeId: number }
-  | { type: 'merged'; nodeId: number }
+  | { type: 'renamed'; nodeId: string }
+  | { type: 'merged'; nodeId: string }
 
 export async function updateWord(
-  nodeId: number,
+  nodeId: string,
   newValue: string,
   allowMerge = false,
 ): Promise<UpdateWordResult> {
   if (!newValue) {
     throw new Error('빈 문자열은 단어가 될 수 없다')
   }
-  const db = await openNoemaDB()
-  const transaction = db.transaction(WordRewriteStoreNames, 'readwrite')
-  const nodeStore = transaction.objectStore(WORD_NODES_STORE)
+  const result = await runWriteTransaction(WordRewriteStoreNames, (transaction) =>
+    updateWordIn(transaction, nodeId, newValue, allowMerge),
+  )
+  if (result.type === 'merged') {
+    recordDeletion(await openNoemaDB(), 'wordCount')
+  }
+  return result
+}
 
-  const sourceNode = await awaitRequest<TrieNode | undefined>(nodeStore.get(nodeId))
-  if (!sourceNode?.createdAt) {
+async function updateWordIn(
+  transaction: IDBTransaction,
+  nodeId: string,
+  newValue: string,
+  allowMerge: boolean,
+): Promise<UpdateWordResult> {
+  if (!(await readUniversalWordIn(transaction, nodeId))) {
     throw new Error('존재하지 않는 단어는 수정할 수 없다')
   }
-
-  const targetNode = await walkToNode(nodeStore, newValue)
-  if (targetNode?.nodeId === nodeId) {
-    await awaitTransaction(transaction)
+  const { isRenamed, occupantWordId } = await renameUniversalWordIn(
+    transaction,
+    nodeId,
+    newValue,
+    new Date(),
+  )
+  if (isRenamed) {
+    await rewriteRecentSlotsIn(transaction, RecentWordQueue, nodeId, (slot) => ({
+      ...slot,
+      value: newValue,
+    }))
+    return { type: 'renamed', nodeId }
+  }
+  if (occupantWordId === null) {
     return { type: 'noop' }
   }
-  if (targetNode?.createdAt && !allowMerge) {
-    await awaitTransaction(transaction)
+  if (!allowMerge) {
     return { type: 'merge-required' }
   }
-  if (targetNode?.createdAt) {
-    return mergeWord(db, transaction, nodeId, newValue, targetNode.nodeId, targetNode.createdAt)
-  }
-  return renameWord(transaction, nodeId, newValue, sourceNode.createdAt)
+  await mergeWordIn(transaction, nodeId, occupantWordId, newValue)
+  return { type: 'merged', nodeId: occupantWordId }
 }
 
-async function renameWord(
+async function mergeWordIn(
   transaction: IDBTransaction,
-  sourceNodeId: number,
-  newValue: string,
-  createdAt: Date,
-): Promise<UpdateWordResult> {
-  const leaf = await insertWordPath(transaction, newValue)
-  await markAsWord(transaction, leaf.nodeId, createdAt, new Date())
-  await unmarkAndPrune(transaction, sourceNodeId)
-  await replaceWordReferences(transaction, sourceNodeId, leaf.nodeId)
-  await rewriteRecentSlots(transaction, sourceNodeId, {
-    nodeId: leaf.nodeId,
-    value: newValue,
-    createdAt,
-  })
-  await awaitTransaction(transaction)
-  return { type: 'renamed', nodeId: leaf.nodeId }
-}
+  sourceId: string,
+  targetId: string,
+  targetValue: string,
+): Promise<void> {
+  await replaceReferencesIn(transaction, sourceId, targetId)
+  await replaceBiRelationWordReferencesIn(transaction, sourceId, targetId)
 
-async function mergeWord(
-  db: IDBDatabase,
-  transaction: IDBTransaction,
-  sourceNodeId: number,
-  newValue: string,
-  targetNodeId: number,
-  targetCreatedAt: Date,
-): Promise<UpdateWordResult> {
-  await replaceWordReferences(transaction, sourceNodeId, targetNodeId)
-
-  const hasTargetSlot = await hasRecentWord(transaction, targetNodeId)
-  const replacement = hasTargetSlot
-    ? null
-    : { nodeId: targetNodeId, value: newValue, createdAt: targetCreatedAt }
-  await rewriteRecentSlots(transaction, sourceNodeId, replacement)
-
-  await unmarkAndPrune(transaction, sourceNodeId)
-  await awaitTransaction(transaction)
-  recordDeletion(db, 'wordCount')
-  return { type: 'merged', nodeId: targetNodeId }
+  const slots = await listRecentSlotsIn(transaction, RecentWordQueue)
+  const hasTargetSlot = slots.some((slot) => slot.id === targetId)
+  const target = await readUniversalWordIn(transaction, targetId)
+  await rewriteRecentSlotsIn(transaction, RecentWordQueue, sourceId, () =>
+    hasTargetSlot || !target
+      ? null
+      : { id: targetId, value: targetValue, createdAt: target.createdAt },
+  )
+  await deleteUniversalWordIn(transaction, sourceId)
 }

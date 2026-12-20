@@ -1,25 +1,28 @@
 import { addInverseIfMissing } from './addInverseIfMissing'
 import { getBiRelationsByWordIdIn } from './biRelationTx'
-import { BI_RELATIONS_STORE, RELATIONS_STORE } from '../db/consts'
+import { BI_RELATIONS_STORE, UNIVERSAL_ENTITIES_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitTransaction } from '../db/utils'
 import type { TernaryWords } from '../relation/types'
 import { recordCreation } from '../statistic/statistic.service'
+import { runWriteTransaction } from '../uim/runWriteTransaction'
 
 export async function addInverseNamedAssociations(words: TernaryWords): Promise<number> {
-  const db = await openNoemaDB()
-  const transaction = db.transaction([RELATIONS_STORE, BI_RELATIONS_STORE], 'readwrite')
-  const biRelations = await getBiRelationsByWordIdIn(transaction, words.word3Id)
-  const createdAt = new Date()
-  let count = 0
-  for (const { inverseWordId } of biRelations) {
-    if (await addInverseIfMissing(transaction, words, inverseWordId, createdAt)) {
-      count += 1
-    }
-  }
-  await awaitTransaction(transaction)
+  const count = await runWriteTransaction(
+    [UNIVERSAL_ENTITIES_STORE, BI_RELATIONS_STORE],
+    async (transaction) => {
+      const biRelations = await getBiRelationsByWordIdIn(transaction, words.word3Id)
+      const createdAt = new Date()
+      let added = 0
+      for (const { inverseWordId } of biRelations) {
+        if (await addInverseIfMissing(transaction, words, inverseWordId, createdAt)) {
+          added += 1
+        }
+      }
+      return added
+    },
+  )
   if (count) {
-    recordCreation(db, 'relationCount', count)
+    recordCreation(await openNoemaDB(), 'relationCount', count)
   }
   return count
 }

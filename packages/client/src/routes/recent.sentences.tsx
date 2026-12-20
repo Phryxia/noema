@@ -1,19 +1,22 @@
 import type { ReactElement } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { SENTENCES_STORE } from '../db/consts'
+import { UNIVERSAL_SENTENCE_CREATED_AT_INDEX } from '../db/consts'
 import { RECENT_SENTENCE_PAGES_QUERY_KEY, VALUE_PREVIEW_LENGTH } from '../recent/consts'
 import { createKeywordPreview } from '../recent/createKeywordPreview'
 import { createValueFilter } from '../recent/createValueFilter'
 import { parseKeywordParams, parseRangePageParams } from '../recent/parseRangePageParams'
 import type { KeywordParams, RangePageParams } from '../recent/parseRangePageParams'
-import { toRecentEntry } from '../recent/recent.service'
+import { createRecentEntryReader } from '../recent/recent.service'
 import { RecentListPage } from '../recent/RecentListPage/RecentListPage'
 import type { ListTableProps } from '../recent/RecentListPage/RecentListSection'
 import { RecentTable } from '../recent/RecentListPage/RecentTable'
 import type { EntryLinkProps } from '../recent/RecentListPage/RecentTable'
 import type { RecentEntry, RecentSource } from '../recent/types'
 
-const SentenceSource: RecentSource = { storeName: SENTENCES_STORE, toEntry: toRecentEntry }
+const SentenceSource: RecentSource = {
+  indexName: UNIVERSAL_SENTENCE_CREATED_AT_INDEX,
+  toEntry: createRecentEntryReader('sentenceCreatedAt'),
+}
 
 export const Route = createFileRoute('/recent/sentences')({
   validateSearch: parseSentenceListParams,

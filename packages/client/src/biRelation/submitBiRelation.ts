@@ -1,10 +1,10 @@
 import { backfillInverseRelations } from './backfillInverseRelations'
 import { DUPLICATE_BI_RELATION_MESSAGE } from './biRelation.service'
 import { addBiRelationIn, findBiRelationIdIn } from './biRelationTx'
-import { BI_RELATIONS_STORE, RELATIONS_STORE } from '../db/consts'
+import { BI_RELATIONS_STORE, UNIVERSAL_ENTITIES_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitTransaction } from '../db/utils'
 import { recordCreation } from '../statistic/statistic.service'
+import { runWriteTransaction } from '../uim/runWriteTransaction'
 import { createWord } from '../word/word.service'
 
 export interface SubmitBiRelationResult {
@@ -17,11 +17,22 @@ export async function submitBiRelation(
 ): Promise<SubmitBiRelationResult> {
   const wordId = await createWord(word)
   const inverseWordId = await createWord(inverseWord)
+  const backfilledCount = await runWriteTransaction(
+    [BI_RELATIONS_STORE, UNIVERSAL_ENTITIES_STORE],
+    (transaction) => submitBiRelationIn(transaction, wordId, inverseWordId),
+  )
+  if (backfilledCount) {
+    recordCreation(await openNoemaDB(), 'relationCount', backfilledCount)
+  }
+  return { backfilledCount }
+}
 
-  const db = await openNoemaDB()
-  const transaction = db.transaction([BI_RELATIONS_STORE, RELATIONS_STORE], 'readwrite')
+async function submitBiRelationIn(
+  transaction: IDBTransaction,
+  wordId: string,
+  inverseWordId: string,
+): Promise<number> {
   if ((await findBiRelationIdIn(transaction, wordId, inverseWordId)) !== null) {
-    transaction.abort()
     throw new Error(DUPLICATE_BI_RELATION_MESSAGE)
   }
   const createdAt = new Date()
@@ -32,7 +43,10 @@ export async function submitBiRelation(
     inverseWordId,
     createdAt,
   )
-  if (await checkNeedsReversed(transaction, wordId, inverseWordId)) {
+  const needsReversed =
+    wordId !== inverseWordId &&
+    (await findBiRelationIdIn(transaction, inverseWordId, wordId)) === null
+  if (needsReversed) {
     addBiRelationIn(transaction, inverseWordId, wordId, createdAt)
     backfilledCount += await backfillInverseRelations(
       transaction,
@@ -41,20 +55,5 @@ export async function submitBiRelation(
       createdAt,
     )
   }
-  await awaitTransaction(transaction)
-  if (backfilledCount) {
-    recordCreation(db, 'relationCount', backfilledCount)
-  }
-  return { backfilledCount }
-}
-
-async function checkNeedsReversed(
-  transaction: IDBTransaction,
-  wordId: number,
-  inverseWordId: number,
-): Promise<boolean> {
-  if (wordId === inverseWordId) {
-    return false
-  }
-  return (await findBiRelationIdIn(transaction, inverseWordId, wordId)) === null
+  return backfilledCount
 }

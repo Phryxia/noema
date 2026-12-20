@@ -3,7 +3,7 @@ import { awaitRequest } from '../utils'
 import { collectRequiredLabels } from './getReplacementLabel'
 import { planRetiredRelationMigration } from './planRetiredRelationMigration'
 import { checkIsStoredBiRelation, checkIsStoredRelation } from './readStoredFields'
-import { addWord } from '../../word/wordTx'
+import { addLegacyWord } from './legacyWordTx'
 
 export async function migrateRetiredRelations(transaction: IDBTransaction): Promise<void> {
   const relationStore = transaction.objectStore(RELATIONS_STORE)
@@ -15,7 +15,7 @@ export async function migrateRetiredRelations(transaction: IDBTransaction): Prom
   const labelWordIds = new Map<string, number>()
   const createdAt = new Date()
   for (const label of collectRequiredLabels(relations)) {
-    const { nodeId } = await addWord(transaction, label, createdAt)
+    const { nodeId } = await addLegacyWord(transaction, label, createdAt)
     labelWordIds.set(label, nodeId)
   }
   const plan = planRetiredRelationMigration(

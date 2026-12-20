@@ -1,30 +1,37 @@
-import { RECENT_SENTENCES_SIZE, RECENT_SENTENCES_STORE, SENTENCES_STORE } from '../db/consts'
-import { awaitRequest } from '../db/utils'
-import type { RecentSentence } from './types'
+import { RECENT_SENTENCES_STORE, UNIVERSAL_ENTITIES_STORE } from '../db/consts'
+import { RecentSentenceQueue } from '../uim/recent/consts'
+import { pushRecentSlotsIn } from '../uim/recent/recentQueueTx'
+import { addTextNodeIn, readTextIn } from '../uim/text/textNodeTx'
+import type { Sentence } from './types'
+
+export const SentenceStoreNames = [UNIVERSAL_ENTITIES_STORE, RECENT_SENTENCES_STORE]
 
 export async function addSentences(
   transaction: IDBTransaction,
   values: string[],
   source: string,
   createdAt: Date,
-): Promise<number[]> {
-  const sentenceStore = transaction.objectStore(SENTENCES_STORE)
-  const recentStore = transaction.objectStore(RECENT_SENTENCES_STORE)
-  let next = await awaitRequest<number>(recentStore.get('next'))
-  const sentenceIds: number[] = []
-
+): Promise<string[]> {
+  const sentenceIds: string[] = []
   for (const value of values) {
-    if (!value) {
-      throw new Error('빈 문자열은 문장이 될 수 없다')
-    }
-    const sentenceId = (await awaitRequest<IDBValidKey>(
-      sentenceStore.add(source ? { value, createdAt, source } : { value, createdAt }),
-    )) as number
-    const recentSentence: RecentSentence = { sentenceId, value, createdAt }
-    recentStore.put(recentSentence, next)
-    next = (next + 1) % RECENT_SENTENCES_SIZE
-    sentenceIds.push(sentenceId)
+    sentenceIds.push(await addTextNodeIn(transaction, 'sentence', value, source, createdAt))
   }
-  recentStore.put(next, 'next')
+  await pushRecentSlotsIn(
+    transaction,
+    RecentSentenceQueue,
+    sentenceIds.map((id, index) => ({ id, value: values[index], createdAt })),
+  )
   return sentenceIds
+}
+
+export async function readSentenceIn(
+  transaction: IDBTransaction,
+  sentenceId: string,
+): Promise<Sentence | null> {
+  const text = await readTextIn(transaction, 'sentence', sentenceId)
+  if (!text) {
+    return null
+  }
+  const { id, ...rest } = text
+  return { sentenceId: id, ...rest }
 }

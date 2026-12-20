@@ -1,18 +1,18 @@
 import type { ResolvedTitle } from '../document/types'
 
 export interface D2sEntry {
-  id: number
+  id: string
   createdAt: Date
   document: ResolvedDocument
   sentence: ResolvedSentence
 }
 
 export interface ResolvedDocument {
-  documentId: number
+  documentId: string
   title: ResolvedTitle
 }
 
 export interface ResolvedSentence {
-  sentenceId: number
+  sentenceId: string
   value: string
 }

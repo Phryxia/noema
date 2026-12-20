@@ -17,7 +17,7 @@ export async function submitRelation({
   answer,
   comment,
 }: SubmitRelationParams): Promise<void> {
-  const wordIds: number[] = []
+  const wordIds: string[] = []
   for (const word of words.filter(Boolean)) {
     wordIds.push(await createWord(word))
   }

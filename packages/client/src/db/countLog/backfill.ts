@@ -1,14 +1,7 @@
-import { DOCUMENTS_STORE, RELATIONS_STORE, SENTENCES_STORE, WORD_NODES_STORE } from '../consts'
+import { UNIVERSAL_ENTITIES_STORE } from '../consts'
 import { createEmptyLog, createLog, getBinDate } from './binning'
-import { CountKinds, CountStoreNames, CountStores, TimeUnits } from './consts'
+import { CountIndexNames, CountKinds, CountStoreNames, CountStores, TimeUnits } from './consts'
 import type { CountKind, CountLog, TimeUnit } from './types'
-
-const SourceStores: Record<CountKind, string> = {
-  wordCount: WORD_NODES_STORE,
-  sentenceCount: SENTENCES_STORE,
-  documentCount: DOCUMENTS_STORE,
-  relationCount: RELATIONS_STORE,
-}
 
 export function clearAndBackfillCountLogs(transaction: IDBTransaction): Promise<void> {
   CountStoreNames.forEach((storeName) => transaction.objectStore(storeName).clear())
@@ -21,28 +14,26 @@ async function backfillCountLogs(transaction: IDBTransaction): Promise<void> {
     day: new Map(),
     week: new Map(),
   }
+  const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
   for (const kind of CountKinds) {
-    await forEachCreatedAt(transaction.objectStore(SourceStores[kind]), (createdAt) => {
+    await forEachCreatedAt(store.index(CountIndexNames[kind]), (createdAt) => {
       TimeUnits.forEach((unit) => addToBin(binsByUnit[unit], unit, createdAt, kind))
     })
   }
   TimeUnits.forEach((unit) => writeUnit(transaction, unit, binsByUnit[unit]))
 }
 
-function forEachCreatedAt(
-  store: IDBObjectStore,
-  handle: (createdAt: Date) => void,
-): Promise<void> {
+function forEachCreatedAt(index: IDBIndex, handle: (createdAt: Date) => void): Promise<void> {
   return new Promise((resolve, reject) => {
-    const request = store.openCursor()
+    const request = index.openKeyCursor()
     request.onsuccess = (): void => {
       const cursor = request.result
       if (!cursor) {
         resolve()
         return
       }
-      const createdAt = cursor.value?.createdAt
-      if (createdAt) {
+      const createdAt = new Date(String(cursor.key))
+      if (!Number.isNaN(createdAt.getTime())) {
         handle(createdAt)
       }
       cursor.continue()

@@ -50,7 +50,7 @@ export interface TagSnapshot {
 }
 
 export async function loadRelationSnapshot(
-  relationId: number,
+  relationId: string,
 ): Promise<RelationSnapshot | null> {
   const relation = await getRelation(relationId)
   if (!relation) {

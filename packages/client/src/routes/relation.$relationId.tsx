@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { D2sRelationPage } from '../d2s/D2sRelationPage/D2sRelationPage'
 import { RELATION_QUERY_KEY } from '../relation/consts'
@@ -11,8 +11,15 @@ import { updateRelation } from '../relation/updateRelation'
 import { useRelationEditor } from '../relation/useRelationEditor'
 import { S2wRelationPage } from '../s2w/S2wRelationPage/S2wRelationPage'
 import { TagRelationPage } from '../tag/TagRelationPage/TagRelationPage'
+import { findLegacyRedirectId } from '../uim/legacy/findLegacyRedirectId'
 
 export const Route = createFileRoute('/relation/$relationId')({
+  beforeLoad: async ({ params }) => {
+    const relationId = await findLegacyRedirectId('relation', params.relationId)
+    if (relationId) {
+      throw redirect({ to: '/relation/$relationId', params: { relationId }, replace: true })
+    }
+  },
   component: RelationDetailPage,
 })
 
@@ -20,7 +27,7 @@ function RelationDetailPage(): ReactElement {
   const { relationId } = Route.useParams()
   const { data: snapshot, isPending } = useQuery({
     queryKey: [RELATION_QUERY_KEY, relationId],
-    queryFn: () => loadRelationSnapshot(Number(relationId)),
+    queryFn: () => loadRelationSnapshot(relationId),
   })
 
   if (isPending) {

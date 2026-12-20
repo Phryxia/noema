@@ -10,7 +10,7 @@ export function mergeSearchEntries(
     ...(valueMatches ?? []),
     ...(titleMatches?.partial ?? []),
   ]
-  const merged = new Map<number, DocumentSearchEntry>()
+  const merged = new Map<string, DocumentSearchEntry>()
   for (const entry of ordered) {
     const kept = merged.get(entry.id)
     if (!kept) {

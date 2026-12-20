@@ -16,10 +16,10 @@ import type { Relation } from '../relation/types'
 import { resolveSentenceMap } from '../sentence/resolveSentenceMap'
 
 interface ResolvedMaps {
-  word: Map<number, string>
-  sentence: Map<number, string>
-  document: Map<number, ResolvedTitle>
-  inverse: Map<number, string[]>
+  word: Map<string, string>
+  sentence: Map<string, string>
+  document: Map<string, ResolvedTitle>
+  inverse: Map<string, string[]>
 }
 
 export async function hydrateRelationEntries(relations: Relation[]): Promise<RelationEntry[]> {
@@ -42,7 +42,7 @@ export async function hydrateRelationEntries(relations: Relation[]): Promise<Rel
 
 interface Ref {
   kind: RefKind
-  id: number
+  id: string
   isRelationName?: boolean
 }
 
@@ -59,8 +59,8 @@ function getTokenRefs(token: ExpressionToken): Ref[] {
   return [token]
 }
 
-function collectIds(refs: Ref[], kind: RefKind): number[] {
-  const ids = new Set<number>()
+function collectIds(refs: Ref[], kind: RefKind): string[] {
+  const ids = new Set<string>()
   for (const ref of refs) {
     if (ref.kind === kind) {
       ids.add(ref.id)
@@ -69,7 +69,7 @@ function collectIds(refs: Ref[], kind: RefKind): number[] {
   return Array.from(ids)
 }
 
-function collectRelationNameIds(refs: Ref[]): number[] {
+function collectRelationNameIds(refs: Ref[]): string[] {
   return collectIds(
     refs.filter((ref) => ref.isRelationName),
     'word',

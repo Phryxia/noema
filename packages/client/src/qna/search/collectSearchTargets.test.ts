@@ -3,13 +3,13 @@ import { collectSearchTargets } from './collectSearchTargets'
 import type { WordRelation } from '../../relation/types'
 
 const WordMap = new Map([
-  [1, '사과'],
-  [2, '배'],
-  [3, '포도'],
+  ['w1', '사과'],
+  ['w2', '배'],
+  ['w3', '포도'],
 ])
-const SentenceMap = new Map([[10, '사과는 빨갛다']])
+const SentenceMap = new Map([['s10', '사과는 빨갛다']])
 
-function createBase(relationId = 1): { relationId: number; createdAt: Date } {
+function createBase(relationId = 'r1'): { relationId: string; createdAt: Date } {
   return { relationId, createdAt: new Date(0) }
 }
 
@@ -18,9 +18,9 @@ describe('collectSearchTargets', () => {
     const relation: WordRelation = {
       ...createBase(),
       type: 'WordExplain',
-      wordId: 1,
-      answer: { type: 'sentence', id: 10 },
-      comment: { type: 'word', id: 2 },
+      wordId: 'w1',
+      answer: { type: 'sentence', id: 's10' },
+      comment: { type: 'word', id: 'w2' },
     }
     expect(collectSearchTargets(relation, WordMap, SentenceMap)).toEqual([
       { field: 'word', textType: 'word', value: '사과' },
@@ -33,9 +33,9 @@ describe('collectSearchTargets', () => {
     const relation: WordRelation = {
       ...createBase(),
       type: 'NamedAssociation',
-      word1Id: 1,
-      word2Id: 2,
-      word3Id: 3,
+      word1Id: 'w1',
+      word2Id: 'w2',
+      word3Id: 'w3',
     }
     expect(collectSearchTargets(relation, WordMap, SentenceMap)).toEqual([
       { field: 'word1', textType: 'word', value: '사과' },
@@ -48,9 +48,9 @@ describe('collectSearchTargets', () => {
     const relation: WordRelation = {
       ...createBase(),
       type: 'WordExplain',
-      wordId: 99,
-      answer: { type: 'sentence', id: 99 },
-      comment: { type: 'word', id: 1 },
+      wordId: 'w99',
+      answer: { type: 'sentence', id: 's99' },
+      comment: { type: 'word', id: 'w1' },
     }
     expect(collectSearchTargets(relation, WordMap, SentenceMap)).toEqual([
       { field: 'comment', textType: 'word', value: '사과' },

@@ -7,7 +7,7 @@ import { getTagRelationsByWord } from '../tag.service'
 import { TagTable } from '../TagTable'
 
 interface WordTagsProps {
-  wordId: number
+  wordId: string
 }
 
 export function WordTags({ wordId }: WordTagsProps): ReactElement {

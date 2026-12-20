@@ -1,45 +1,28 @@
-import {
-  DOCUMENT_ID_INDEX,
-  DOCUMENTS_STORE,
-  RELATIONS_STORE,
-  SENTENCES_STORE,
-} from '../db/consts'
+import { UNIVERSAL_ENTITIES_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitRequest } from '../db/utils'
-import type { Relation } from '../relation/types'
-import type { Sentence } from '../sentence/types'
-import { checkIsDocumentTitleRelation } from './checkIsDocumentTitleRelation'
+import { findDocumentTitleIn } from '../uim/document/documentTx'
+import { readTextIn } from '../uim/text/textNodeTx'
 import type { ResolvedTitle } from './types'
 
 export async function resolveDocumentTitleMap(
-  documentIds: number[],
-): Promise<Map<number, ResolvedTitle>> {
+  documentIds: string[],
+): Promise<Map<string, ResolvedTitle>> {
   const db = await openNoemaDB()
-  const transaction = db.transaction([DOCUMENTS_STORE, RELATIONS_STORE, SENTENCES_STORE])
-  const titles = await Promise.all(documentIds.map((id) => resolveTitle(transaction, id)))
-  return new Map(documentIds.map((id, index) => [id, titles[index]]))
+  const transaction = db.transaction(UNIVERSAL_ENTITIES_STORE)
+  const titles = new Map<string, ResolvedTitle>()
+  for (const documentId of documentIds) {
+    titles.set(documentId, await resolveTitleIn(transaction, documentId))
+  }
+  return titles
 }
 
-async function resolveTitle(
+async function resolveTitleIn(
   transaction: IDBTransaction,
-  documentId: number,
+  documentId: string,
 ): Promise<ResolvedTitle> {
-  const documentStore = transaction.objectStore(DOCUMENTS_STORE)
-  if (!(await awaitRequest<number>(documentStore.count(documentId)))) {
+  if (!(await readTextIn(transaction, 'document', documentId))) {
     return ''
   }
-  const relationStore = transaction.objectStore(RELATIONS_STORE)
-  const sentenceStore = transaction.objectStore(SENTENCES_STORE)
-  const relations = await awaitRequest<Relation[]>(
-    relationStore.index(DOCUMENT_ID_INDEX).getAll(documentId),
-  )
-  for (const relation of relations.filter(checkIsDocumentTitleRelation)) {
-    const sentence = await awaitRequest<Sentence | undefined>(
-      sentenceStore.get(relation.sentenceId),
-    )
-    if (sentence) {
-      return sentence.value
-    }
-  }
-  return null
+  const { title } = await findDocumentTitleIn(transaction, documentId)
+  return title ? title.sentence.value : null
 }

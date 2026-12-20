@@ -1,9 +1,5 @@
-import {
-  DOCUMENTS_STORE,
-  RELATIONS_STORE,
-  SENTENCES_STORE,
-  WORD_META_STORE,
-} from '../db/consts'
+import { UNIVERSAL_ENTITIES_STORE } from '../db/consts'
+import { CountIndexNames } from '../db/countLog/consts'
 import { createEmptyLog, createLog, getBinDate } from '../db/countLog/binning'
 import { CountStoreNames, CountStores, TimeUnits } from '../db/countLog/consts'
 import type { ChartMode, CountKind, CountLog, TimeUnit, Totals } from '../db/countLog/types'
@@ -11,7 +7,7 @@ import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitRequest } from '../db/utils'
 import { createBins } from './utils'
 
-const TotalStoreNames = [WORD_META_STORE, SENTENCES_STORE, DOCUMENTS_STORE, RELATIONS_STORE]
+const TotalStoreNames = [UNIVERSAL_ENTITIES_STORE]
 
 export async function getTotals(): Promise<Totals> {
   const db = await openNoemaDB()
@@ -62,19 +58,15 @@ async function writeCountLogs(
 }
 
 async function readTotals(transaction: IDBTransaction): Promise<Totals> {
-  const wordCount = await awaitRequest<number>(
-    transaction.objectStore(WORD_META_STORE).get('wordSize'),
-  )
-  const sentenceCount = await awaitRequest<number>(
-    transaction.objectStore(SENTENCES_STORE).count(),
-  )
-  const documentCount = await awaitRequest<number>(
-    transaction.objectStore(DOCUMENTS_STORE).count(),
-  )
-  const relationCount = await awaitRequest<number>(
-    transaction.objectStore(RELATIONS_STORE).count(),
-  )
-  return { wordCount, sentenceCount, documentCount, relationCount }
+  const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
+  const count = (kind: CountKind): Promise<number> =>
+    awaitRequest<number>(store.index(CountIndexNames[kind]).count())
+  return {
+    wordCount: await count('wordCount'),
+    sentenceCount: await count('sentenceCount'),
+    documentCount: await count('documentCount'),
+    relationCount: await count('relationCount'),
+  }
 }
 
 async function getLastLogBefore(

@@ -7,7 +7,7 @@ import styles from './PairTable.module.css'
 const cx = classnames.bind(styles)
 
 export interface PairEntry {
-  id: number
+  id: string
   createdAt: Date
 }
 

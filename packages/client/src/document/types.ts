@@ -1,7 +1,7 @@
 import type { Sentence } from '../sentence/types'
 
 export interface Document {
-  documentId: number
+  documentId: string
   value: string
   createdAt: Date
   modifiedAt?: Date
@@ -9,7 +9,7 @@ export interface Document {
 }
 
 export interface RecentDocumentSlot {
-  documentId: number
+  documentId: string
   createdAt: Date
 }
 
@@ -18,7 +18,7 @@ export interface RecentDocument extends RecentDocumentSlot {
 }
 
 export interface DocumentTitleEntry {
-  relationId: number
+  relationId: string
   sentence: Sentence
 }
 

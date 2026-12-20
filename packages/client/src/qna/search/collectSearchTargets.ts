@@ -3,8 +3,8 @@ import type { SearchField, SearchTarget } from './types'
 
 export function collectSearchTargets(
   relation: WordRelation,
-  wordMap: Map<number, string>,
-  sentenceMap: Map<number, string>,
+  wordMap: Map<string, string>,
+  sentenceMap: Map<string, string>,
 ): SearchTarget[] {
   const targets = [
     ...collectQuestionWordTargets(relation, wordMap),
@@ -15,7 +15,7 @@ export function collectSearchTargets(
 
 function collectQuestionWordTargets(
   relation: WordRelation,
-  wordMap: Map<number, string>,
+  wordMap: Map<string, string>,
 ): SearchTarget[] {
   if (relation.type === 'WordExplain') {
     return [createWordTarget('word', relation.wordId, wordMap)]
@@ -29,8 +29,8 @@ function collectQuestionWordTargets(
 
 function collectTextTargets(
   relation: WordRelation,
-  wordMap: Map<number, string>,
-  sentenceMap: Map<number, string>,
+  wordMap: Map<string, string>,
+  sentenceMap: Map<string, string>,
 ): SearchTarget[] {
   const targets: SearchTarget[] = []
   const answer = 'answer' in relation ? relation.answer : null
@@ -45,8 +45,8 @@ function collectTextTargets(
 
 function createWordTarget(
   field: SearchField,
-  wordId: number,
-  wordMap: Map<number, string>,
+  wordId: string,
+  wordMap: Map<string, string>,
 ): SearchTarget {
   return { field, textType: 'word', value: wordMap.get(wordId) ?? '' }
 }
@@ -54,8 +54,8 @@ function createWordTarget(
 function createTextTarget(
   field: SearchField,
   ref: WordOrSentence,
-  wordMap: Map<number, string>,
-  sentenceMap: Map<number, string>,
+  wordMap: Map<string, string>,
+  sentenceMap: Map<string, string>,
 ): SearchTarget {
   if (ref.type === 'word') {
     return { field, textType: 'word', value: wordMap.get(ref.id) ?? '' }

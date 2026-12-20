@@ -1,14 +1,9 @@
-import { RELATIONS_STORE } from '../db/consts'
+import { UNIVERSAL_ENTITIES_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitRequest } from '../db/utils'
+import { readRelationIn } from './relationAdapterTx'
 import type { Relation } from './types'
 
-export async function getRelation(relationId: number): Promise<Relation | null> {
-  if (!Number.isInteger(relationId)) {
-    return null
-  }
+export async function getRelation(relationId: string): Promise<Relation | null> {
   const db = await openNoemaDB()
-  const relationStore = db.transaction(RELATIONS_STORE).objectStore(RELATIONS_STORE)
-  const relation = await awaitRequest<Relation | undefined>(relationStore.get(relationId))
-  return relation ?? null
+  return readRelationIn(db.transaction(UNIVERSAL_ENTITIES_STORE), relationId)
 }

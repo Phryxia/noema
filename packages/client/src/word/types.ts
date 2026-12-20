@@ -1,14 +1,12 @@
-export interface TrieNode {
-  nodeId: number
-  parentNodeId?: number
-  value: string
-  children: Record<string, number>
-  createdAt?: Date
+export interface WordNode {
+  nodeId: string
+  trieNodeId: string | null
+  createdAt: Date
   modifiedAt?: Date
 }
 
 export interface Lexis {
-  nodeId: number
+  nodeId: string
   value: string
 }
 

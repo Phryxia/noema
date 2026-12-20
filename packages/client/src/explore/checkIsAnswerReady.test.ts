@@ -4,7 +4,7 @@ import { EmptyAnswer } from './consts'
 import type { RelationQuestion } from '../relation/types'
 
 function question(type: RelationQuestion['type']): RelationQuestion {
-  return { type, wordIds: [1, 2, 3] }
+  return { type, wordIds: ['w1', 'w2', 'w3'] }
 }
 
 describe('checkIsAnswerReady', () => {

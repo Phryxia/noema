@@ -1,7 +1,7 @@
 import type { Relation } from '../relation/types'
 
 export interface RelationEntry {
-  id: number
+  id: string
   type: Relation['type']
   createdAt: Date
   expression: ResolvedToken[]
@@ -19,7 +19,7 @@ export interface TextToken {
 
 export interface RefToken {
   kind: RefKind
-  id: number
+  id: string
   isRelationName?: boolean
 }
 

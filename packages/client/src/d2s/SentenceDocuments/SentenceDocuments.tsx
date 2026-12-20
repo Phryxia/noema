@@ -7,7 +7,7 @@ import { D2sTable } from '../D2sTable'
 import { hydrateD2sEntries } from '../hydrateD2sEntries'
 
 interface SentenceDocumentsProps {
-  sentenceId: number
+  sentenceId: string
 }
 
 export function SentenceDocuments({ sentenceId }: SentenceDocumentsProps): ReactElement {

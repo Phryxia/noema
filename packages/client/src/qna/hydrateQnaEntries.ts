@@ -15,8 +15,8 @@ export async function hydrateQnaEntries(relations: WordRelation[]): Promise<QnaE
   return relations.map((relation) => toQnaEntry(relation, wordMap, sentenceMap))
 }
 
-export function collectWordIds(relations: WordRelation[]): number[] {
-  const ids = new Set<number>()
+export function collectWordIds(relations: WordRelation[]): string[] {
+  const ids = new Set<string>()
   for (const relation of relations) {
     getQuestionWordIds(relation).forEach((id) => ids.add(id))
     getTextRefs(relation).forEach((ref) => {
@@ -28,8 +28,8 @@ export function collectWordIds(relations: WordRelation[]): number[] {
   return Array.from(ids)
 }
 
-export function collectSentenceIds(relations: WordRelation[]): number[] {
-  const ids = new Set<number>()
+export function collectSentenceIds(relations: WordRelation[]): string[] {
+  const ids = new Set<string>()
   for (const relation of relations) {
     getTextRefs(relation).forEach((ref) => {
       if (ref.type === 'sentence') {
@@ -52,15 +52,15 @@ function getTextRefs(relation: WordRelation): WordOrSentence[] {
   return refs
 }
 
-export async function resolveWordMap(wordIds: number[]): Promise<Map<number, string>> {
+export async function resolveWordMap(wordIds: string[]): Promise<Map<string, string>> {
   const values = await getWordValues(wordIds)
   return new Map(wordIds.map((id, index) => [id, values[index]]))
 }
 
 function toQnaEntry(
   relation: WordRelation,
-  wordMap: Map<number, string>,
-  sentenceMap: Map<number, string>,
+  wordMap: Map<string, string>,
+  sentenceMap: Map<string, string>,
 ): QnaEntry {
   const words = getQuestionWordIds(relation).map((id) => toResolvedWord(id, wordMap))
   return {
@@ -83,8 +83,8 @@ function getDisplayWords(relation: WordRelation, words: ResolvedWord[]): Resolve
 function buildAnswer(
   relation: WordRelation,
   words: ResolvedWord[],
-  wordMap: Map<number, string>,
-  sentenceMap: Map<number, string>,
+  wordMap: Map<string, string>,
+  sentenceMap: Map<string, string>,
 ): QnaAnswer {
   if (relation.type === 'NamedAssociation') {
     return { kind: 'selection', word: words[2] }
@@ -94,8 +94,8 @@ function buildAnswer(
 
 function resolveText(
   ref: WordOrSentence,
-  wordMap: Map<number, string>,
-  sentenceMap: Map<number, string>,
+  wordMap: Map<string, string>,
+  sentenceMap: Map<string, string>,
 ): ResolvedText {
   if (ref.type === 'word') {
     return { type: 'word', word: toResolvedWord(ref.id, wordMap) }
@@ -103,6 +103,6 @@ function resolveText(
   return { type: 'sentence', sentenceId: ref.id, value: sentenceMap.get(ref.id) ?? '' }
 }
 
-function toResolvedWord(wordId: number, wordMap: Map<number, string>): ResolvedWord {
+function toResolvedWord(wordId: string, wordMap: Map<string, string>): ResolvedWord {
   return { wordId, value: wordMap.get(wordId) ?? '' }
 }

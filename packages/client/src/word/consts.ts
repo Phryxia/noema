@@ -1,20 +1,13 @@
 import {
   BI_RELATIONS_STORE,
   RECENT_WORDS_STORE,
-  RELATIONS_STORE,
+  UNIVERSAL_ENTITIES_STORE,
   WORD_META_STORE,
-  WORD_NODES_STORE,
 } from '../db/consts'
 
-export const ROOT_NODE_ID = 0
+export const WordStoreNames = [WORD_META_STORE, UNIVERSAL_ENTITIES_STORE, RECENT_WORDS_STORE]
 
-export const WordRewriteStoreNames = [
-  WORD_META_STORE,
-  WORD_NODES_STORE,
-  RECENT_WORDS_STORE,
-  RELATIONS_STORE,
-  BI_RELATIONS_STORE,
-]
+export const WordRewriteStoreNames = [...WordStoreNames, BI_RELATIONS_STORE]
 
 export const WORD_SUGGESTION_QUERY_KEY = 'wordSuggestion'
 export const RECENT_WORDS_QUERY_KEY = 'recentWords'

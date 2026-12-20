@@ -1,15 +1,21 @@
 import { hydrateRelationEntries } from './hydrateRelationEntries'
 import type { RelationEntry } from './types'
-import { RELATIONS_STORE } from '../db/consts'
+import { UNIVERSAL_ENTITIES_STORE, UNIVERSAL_RELATION_CREATED_AT_INDEX } from '../db/consts'
+import { openNoemaDB } from '../db/openNoemaDB'
 import type { RecentSource } from '../recent/types'
-import type { Relation } from '../relation/types'
+import { toRelationsIn } from '../relation/relationAdapterTx'
+import type { UniversalRelation } from '../uim/relation/types'
+import { toUniversalRelation } from '../uim/relation/universalRelationTx'
+import type { UniversalEdge } from '../uim/types'
 
-export const RelationSource: RecentSource<RelationEntry, Relation> = {
-  storeName: RELATIONS_STORE,
-  toEntry: toRelation,
-  hydrate: hydrateRelationEntries,
+export const RelationSource: RecentSource<RelationEntry, UniversalRelation> = {
+  indexName: UNIVERSAL_RELATION_CREATED_AT_INDEX,
+  toEntry: (_id, stored) => toUniversalRelation(stored as UniversalEdge),
+  hydrate: hydrateUniversalRelations,
 }
 
-function toRelation(id: number, stored: unknown): Relation {
-  return { ...(stored as Relation), relationId: id }
+async function hydrateUniversalRelations(rows: UniversalRelation[]): Promise<RelationEntry[]> {
+  const db = await openNoemaDB()
+  const relations = await toRelationsIn(db.transaction(UNIVERSAL_ENTITIES_STORE), rows)
+  return hydrateRelationEntries(relations)
 }

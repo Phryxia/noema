@@ -2,7 +2,7 @@ import type { ResolvedWord } from '../../qna/types'
 import { createWord } from '../../word/word.service'
 
 export async function resolveWords(lists: string[][]): Promise<ResolvedWord[][]> {
-  const wordIdMap = new Map<string, number>()
+  const wordIdMap = new Map<string, string>()
   const resolved: ResolvedWord[][] = []
   for (const list of lists) {
     const words: ResolvedWord[] = []

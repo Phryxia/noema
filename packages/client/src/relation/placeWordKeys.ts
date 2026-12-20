@@ -1,6 +1,6 @@
 import type { TernaryWords, WordKey } from './types'
 
-export function placeWordKeys(keys: WordKey[], wordIds: number[]): Partial<TernaryWords> {
+export function placeWordKeys(keys: WordKey[], wordIds: string[]): Partial<TernaryWords> {
   const words: Partial<TernaryWords> = {}
   keys.forEach((key, index) => {
     const wordId = wordIds[index]

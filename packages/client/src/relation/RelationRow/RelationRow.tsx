@@ -6,7 +6,7 @@ import styles from './RelationRow.module.css'
 const cx = classnames.bind(styles)
 
 interface RelationRowProps {
-  relationId: number | null
+  relationId: string | null
   className?: string
   children: ReactNode
 }

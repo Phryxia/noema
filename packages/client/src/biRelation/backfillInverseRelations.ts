@@ -1,23 +1,20 @@
 import { addInverseIfMissing } from './addInverseIfMissing'
-import { RELATIONS_STORE, WORD3_ID_INDEX } from '../db/consts'
-import { awaitRequest } from '../db/utils'
-import type { WordRelation } from '../relation/types'
+import { listRelationsNamedIn } from '../uim/relation/relationListTx'
 
 export async function backfillInverseRelations(
   transaction: IDBTransaction,
-  wordId: number,
-  inverseWordId: number,
+  wordId: string,
+  inverseWordId: string,
   createdAt: Date,
 ): Promise<number> {
-  const relations = await awaitRequest<WordRelation[]>(
-    transaction.objectStore(RELATIONS_STORE).index(WORD3_ID_INDEX).getAll(wordId),
-  )
+  const relations = await listRelationsNamedIn(transaction, wordId)
   let count = 0
   for (const relation of relations) {
     if (relation.type !== 'NamedAssociation') {
       continue
     }
-    if (await addInverseIfMissing(transaction, relation, inverseWordId, createdAt)) {
+    const words = { word1Id: relation.from, word2Id: relation.to, word3Id: wordId }
+    if (await addInverseIfMissing(transaction, words, inverseWordId, createdAt)) {
       count += 1
     }
   }

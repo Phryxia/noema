@@ -1,11 +1,12 @@
 import { computeExactMatches, computePartialMatches } from './computeSearchMatches'
 import type { QnaSearchSpace } from './types'
-import { RELATIONS_STORE } from '../../db/consts'
+import { UNIVERSAL_ENTITIES_STORE } from '../../db/consts'
 import { openNoemaDB } from '../../db/openNoemaDB'
-import { awaitRequest } from '../../db/utils'
 import { checkIsWordRelation } from '../../relation/checkIsWordRelation'
-import type { Relation, WordRelation } from '../../relation/types'
+import { toRelationsIn } from '../../relation/relationAdapterTx'
+import type { WordRelation } from '../../relation/types'
 import { resolveSentenceMap } from '../../sentence/resolveSentenceMap'
+import { listAllRelationsIn } from '../../uim/relation/relationListTx'
 import {
   collectSentenceIds,
   collectWordIds,
@@ -29,7 +30,7 @@ export async function searchPartialRelations(query: string): Promise<WordRelatio
 }
 
 async function loadQnaSearchSpace(): Promise<QnaSearchSpace> {
-  const relations = await getAllRelations()
+  const relations = await getAllWordRelations()
   const [wordMap, sentenceMap] = await Promise.all([
     resolveWordMap(collectWordIds(relations)),
     resolveSentenceMap(collectSentenceIds(relations)),
@@ -37,17 +38,13 @@ async function loadQnaSearchSpace(): Promise<QnaSearchSpace> {
   return { relations, wordMap, sentenceMap }
 }
 
-async function getAllRelations(): Promise<WordRelation[]> {
+async function getAllWordRelations(): Promise<WordRelation[]> {
   const db = await openNoemaDB()
-  const store = db.transaction(RELATIONS_STORE).objectStore(RELATIONS_STORE)
-  const [keys, values] = await Promise.all([
-    awaitRequest(store.getAllKeys()),
-    awaitRequest(store.getAll()),
-  ])
-  return values
-    .map((stored, index): Relation => ({
-      ...(stored as Relation),
-      relationId: keys[index] as number,
-    }))
-    .filter(checkIsWordRelation)
+  const transaction = db.transaction(UNIVERSAL_ENTITIES_STORE)
+  const universal = await listAllRelationsIn(transaction)
+  const wordRelations = universal.filter(
+    ({ type }) => type === 'NamedAssociation' || type === 'WordExplain',
+  )
+  const relations = await toRelationsIn(transaction, wordRelations)
+  return relations.filter(checkIsWordRelation)
 }

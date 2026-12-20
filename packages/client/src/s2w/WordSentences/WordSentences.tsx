@@ -7,7 +7,7 @@ import { S2wTable } from '../S2wTable'
 import { PagedSection } from '../../shared/PagedSection'
 
 interface WordSentencesProps {
-  wordId: number
+  wordId: string
 }
 
 export function WordSentences({ wordId }: WordSentencesProps): ReactElement {

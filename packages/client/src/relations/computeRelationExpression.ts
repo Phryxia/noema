@@ -53,10 +53,10 @@ function text(value: string): ExpressionToken {
   return { kind: 'text', value }
 }
 
-function word(wordId: number): ExpressionToken {
+function word(wordId: string): ExpressionToken {
   return { kind: 'word', id: wordId }
 }
 
-function relationName(wordId: number): ExpressionToken {
+function relationName(wordId: string): ExpressionToken {
   return { kind: 'word', id: wordId, isRelationName: true }
 }

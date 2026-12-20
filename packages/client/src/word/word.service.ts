@@ -1,103 +1,73 @@
-import { RECENT_WORDS_STORE, WORD_META_STORE, WORD_NODES_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitRequest, awaitTransaction } from '../db/utils'
 import { recordCreation, recordDeletion } from '../statistic/statistic.service'
-import type { Lexis, RecentWord, TrieNode } from './types'
+import { RecentWordQueue } from '../uim/recent/consts'
+import { listRecentSlotsIn, rewriteRecentSlotsIn } from '../uim/recent/recentQueueTx'
+import { runWriteTransaction } from '../uim/runWriteTransaction'
+import { readUniversalWordIn } from '../uim/word/readWordTx'
+import { listWordsByPrefixIn } from '../uim/word/trieWalkTx'
+import { deleteUniversalWordIn, findUniversalWordIdIn } from '../uim/word/universalWordTx'
+import { WordStoreNames } from './consts'
+import type { Lexis, RecentWord, WordNode } from './types'
 import type { AddedWord } from './wordTx'
-import { addWord, rewriteRecentSlots, unmarkAndPrune, walkToNode } from './wordTx'
+import { addWord } from './wordTx'
 
-export async function createWord(value: string): Promise<number> {
+export async function createWord(value: string): Promise<string> {
   const { nodeId } = await upsertWord(value)
   return nodeId
 }
 
 export async function upsertWord(value: string): Promise<AddedWord> {
-  const db = await openNoemaDB()
-  const transaction = db.transaction(
-    [WORD_META_STORE, WORD_NODES_STORE, RECENT_WORDS_STORE],
-    'readwrite',
+  const added = await runWriteTransaction(WordStoreNames, (transaction) =>
+    addWord(transaction, value, new Date()),
   )
-
-  const added = await addWord(transaction, value, new Date())
-
-  await awaitTransaction(transaction)
   if (added.isCreated) {
-    recordCreation(db, 'wordCount')
+    recordCreation(await openNoemaDB(), 'wordCount')
   }
   return added
 }
 
-export async function deleteWord(nodeId: number): Promise<void> {
-  const db = await openNoemaDB()
-  const transaction = db.transaction(
-    [WORD_META_STORE, WORD_NODES_STORE, RECENT_WORDS_STORE],
-    'readwrite',
-  )
-
-  const wasWord = await unmarkAndPrune(transaction, nodeId)
-  if (!wasWord) {
-    await awaitTransaction(transaction)
-    return
+export async function deleteWord(nodeId: string): Promise<void> {
+  const wasWord = await runWriteTransaction(WordStoreNames, async (transaction) => {
+    if (!(await deleteUniversalWordIn(transaction, nodeId))) {
+      return false
+    }
+    await rewriteRecentSlotsIn(transaction, RecentWordQueue, nodeId, () => null)
+    return true
+  })
+  if (wasWord) {
+    recordDeletion(await openNoemaDB(), 'wordCount')
   }
-  await rewriteRecentSlots(transaction, nodeId, null)
-
-  await awaitTransaction(transaction)
-  recordDeletion(db, 'wordCount')
 }
 
-export async function getWordNodeId(word: string): Promise<number | null> {
-  const node = await getWordNode(word)
-  return node?.nodeId ?? null
-}
-
-export async function getWordNode(word: string): Promise<TrieNode | null> {
+export async function getWordNodeId(word: string): Promise<string | null> {
   const db = await openNoemaDB()
-  const nodeStore = db.transaction(WORD_NODES_STORE).objectStore(WORD_NODES_STORE)
-  const node = await walkToNode(nodeStore, word)
-  if (!node?.createdAt) {
+  return findUniversalWordIdIn(db.transaction(WordStoreNames), word)
+}
+
+export async function getWordNode(word: string): Promise<WordNode | null> {
+  const db = await openNoemaDB()
+  const transaction = db.transaction(WordStoreNames)
+  const wordId = await findUniversalWordIdIn(transaction, word)
+  const found = wordId === null ? null : await readUniversalWordIn(transaction, wordId)
+  if (!found) {
     return null
   }
-  return node
+  const { id, ...rest } = found
+  return { nodeId: id, ...rest }
 }
 
 export async function getWordsByPrefix(prefix: string, n: number): Promise<Lexis[]> {
   const db = await openNoemaDB()
-  const nodeStore = db.transaction(WORD_NODES_STORE).objectStore(WORD_NODES_STORE)
-  const prefixNode = await walkToNode(nodeStore, prefix)
-  if (!prefixNode) {
-    return []
-  }
-
-  const result: Lexis[] = []
-  const stack: Lexis[] = [{ nodeId: prefixNode.nodeId, value: prefix }]
-  while (stack.length && result.length < n) {
-    const { nodeId, value } = stack.pop()!
-    const node = await awaitRequest<TrieNode>(nodeStore.get(nodeId))
-    if (node.createdAt) {
-      result.push({ nodeId, value })
-    }
-    Object.entries(node.children)
-      .sort(([a], [b]) => b.localeCompare(a))
-      .forEach(([char, childNodeId]) =>
-        stack.push({ nodeId: childNodeId, value: value + char }),
-      )
-  }
-  return result
+  const words = await listWordsByPrefixIn(db.transaction(WordStoreNames), prefix, n)
+  return words.map(({ wordId, value }) => ({ nodeId: wordId, value }))
 }
 
 export async function getRecentWords(): Promise<RecentWord[]> {
   const db = await openNoemaDB()
-  const recentStore = db.transaction(RECENT_WORDS_STORE).objectStore(RECENT_WORDS_STORE)
-  const next = await awaitRequest<number>(recentStore.get('next'))
-
-  const result: RecentWord[] = []
-  for (let offset = 1; offset <= 10; offset += 1) {
-    const slot = await awaitRequest<RecentWord | null | undefined>(
-      recentStore.get((next - offset + 10) % 10),
-    )
-    if (slot) {
-      result.push(slot)
-    }
-  }
-  return result
+  const slots = await listRecentSlotsIn(db.transaction(WordStoreNames), RecentWordQueue)
+  return slots.map(({ id, value, createdAt }) => ({
+    nodeId: id,
+    value: value ?? '',
+    createdAt,
+  }))
 }

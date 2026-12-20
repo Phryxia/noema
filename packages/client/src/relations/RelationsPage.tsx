@@ -11,6 +11,7 @@ import { RecentListSection } from '../recent/RecentListPage/RecentListSection'
 import type { RecentFilter } from '../recent/types'
 import type { Relation } from '../relation/types'
 import { TypeFilterField } from '../shared/TypeFilterField/TypeFilterField'
+import type { UniversalRelation } from '../uim/relation/types'
 
 const routeApi = getRouteApi('/relations')
 
@@ -61,7 +62,9 @@ export function RelationsPage(): ReactElement {
   )
 }
 
-function createTypeFilter(types: Relation['type'][]): RecentFilter<Relation> | undefined {
+function createTypeFilter(
+  types: Relation['type'][],
+): RecentFilter<UniversalRelation> | undefined {
   if (!types.length) {
     return undefined
   }

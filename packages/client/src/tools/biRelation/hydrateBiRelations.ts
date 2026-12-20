@@ -4,7 +4,7 @@ import { resolveWordMap } from '../../qna/hydrateQnaEntries'
 export async function hydrateBiRelations(
   biRelations: BiRelation[],
 ): Promise<BiRelationEntry[]> {
-  const wordIds = new Set<number>()
+  const wordIds = new Set<string>()
   biRelations.forEach(({ wordId, inverseWordId }) => {
     wordIds.add(wordId)
     wordIds.add(inverseWordId)

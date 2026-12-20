@@ -6,9 +6,9 @@ import type { TagRelation } from '../relation/types'
 import { resolveSentenceMap } from '../sentence/resolveSentenceMap'
 
 export async function hydrateTagEntries(relations: TagRelation[]): Promise<TagEntry[]> {
-  const wordIds = new Set<number>()
-  const sentenceIds = new Set<number>()
-  const documentIds = new Set<number>()
+  const wordIds = new Set<string>()
+  const sentenceIds = new Set<string>()
+  const documentIds = new Set<string>()
   for (const relation of relations) {
     wordIds.add(relation.wordId)
     if (checkIsSentenceTag(relation)) {

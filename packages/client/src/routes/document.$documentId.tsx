@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { DOCUMENT_QUERY_KEY } from '../document/consts'
 import { getDocument } from '../document/document.service'
@@ -10,8 +10,15 @@ import { MetaFields } from '../meta/MetaFields/MetaFields'
 import { MarkdownPreview } from '../shared/MarkdownPreview'
 import { TAG_RELATIONS_QUERY_KEY } from '../tag/consts'
 import { getTagEntries } from '../tag/tag.service'
+import { findLegacyRedirectId } from '../uim/legacy/findLegacyRedirectId'
 
 export const Route = createFileRoute('/document/$documentId')({
+  beforeLoad: async ({ params }) => {
+    const documentId = await findLegacyRedirectId('document', params.documentId)
+    if (documentId) {
+      throw redirect({ to: '/document/$documentId', params: { documentId }, replace: true })
+    }
+  },
   component: DocumentPage,
 })
 
@@ -20,16 +27,16 @@ function DocumentPage(): ReactElement {
   const navigate = useNavigate()
   const { data: target, isPending } = useQuery({
     queryKey: [DOCUMENT_QUERY_KEY, documentId],
-    queryFn: () => getDocument(Number(documentId)),
+    queryFn: () => getDocument(documentId),
   })
   const { data: title, isPending: isTitlePending } = useQuery({
     queryKey: [DOCUMENT_QUERY_KEY, documentId, 'title'],
-    queryFn: () => getDocumentTitle(Number(documentId)),
+    queryFn: () => getDocumentTitle(documentId),
     gcTime: 0,
   })
   const { data: tags, isPending: isTagsPending } = useQuery({
     queryKey: [TAG_RELATIONS_QUERY_KEY, 'document', documentId],
-    queryFn: () => getTagEntries({ type: 'document', id: Number(documentId) }),
+    queryFn: () => getTagEntries({ type: 'document', id: documentId }),
   })
 
   if (isPending || isTitlePending || isTagsPending) {
@@ -57,7 +64,7 @@ function DocumentPage(): ReactElement {
         onDelete={() => navigate({ to: '/' })}
         renderPreview={(value) => <MarkdownPreview value={value} />}
       />
-      <DocumentSentences key={target.documentId} document={target} />
+      <DocumentSentences key={`sentences-${target.documentId}`} document={target} />
     </article>
   )
 }

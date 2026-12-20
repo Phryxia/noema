@@ -1,19 +1,19 @@
 export interface RecentSource<TEntry = RecentEntry, TRow = TEntry> {
-  storeName: string
-  toEntry: (id: number, stored: unknown) => TRow
+  indexName: string
+  toEntry: (id: string, stored: unknown) => TRow
   hydrate?: (rows: TRow[]) => Promise<TEntry[]>
 }
 
 export interface RecentEntry {
-  id: number
+  id: string
   value: string
   createdAt: Date
   source?: string
 }
 
 export interface RecentCursor {
-  createdAt: Date
-  id: number
+  createdAt: string
+  id: string
 }
 
 export type RecentStart =

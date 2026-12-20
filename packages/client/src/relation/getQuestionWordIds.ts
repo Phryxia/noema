@@ -1,6 +1,6 @@
 import type { WordRelation } from './types'
 
-export function getQuestionWordIds(relation: WordRelation): number[] {
+export function getQuestionWordIds(relation: WordRelation): string[] {
   switch (relation.type) {
     case 'WordExplain':
       return [relation.wordId]

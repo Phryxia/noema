@@ -70,6 +70,6 @@ function selectBestTarget(
 function compareRecency(a: RelationMatch, b: RelationMatch): number {
   return (
     b.relation.createdAt.getTime() - a.relation.createdAt.getTime() ||
-    b.relation.relationId - a.relation.relationId
+    b.relation.relationId.localeCompare(a.relation.relationId)
   )
 }

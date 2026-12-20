@@ -2,22 +2,22 @@ import { createNewRelation } from './createNewRelation'
 import { createSource, EXPLORE_SOURCE_PREFIX } from './createSource'
 import type { AnswerDraft, CommentDraft } from './types'
 import { addInverseNamedAssociations } from '../biRelation/addInverseNamedAssociations'
-import { RELATIONS_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { awaitRequest, awaitTransaction } from '../db/utils'
-import { assertNotDuplicateTernaryRelation } from '../relation/assertNotDuplicateTernaryRelation'
+import { assertNotDuplicateTernaryRelationIn } from '../relation/assertNotDuplicateTernaryRelation'
 import { getTernaryWordIds } from '../relation/getTernaryWordIds'
-import type {
-  NewRelation,
-  RelationQuestion,
-  WordRelation,
-  WordOrSentence,
-  WordRelationType,
-} from '../relation/types'
-import { createSentence } from '../sentence/sentence.service'
+import { toNewUniversalRelation } from '../relation/relationAdapterTx'
+import {
+  createTargetIn,
+  createWriteCounts,
+  recordWriteCounts,
+  RelationWriteStoreNames,
+} from '../relation/relationWriteTx'
+import type { WriteCounts } from '../relation/relationWriteTx'
+import type { RelationQuestion } from '../relation/types'
 import { recordCreation } from '../statistic/statistic.service'
-import { createWord } from '../word/word.service'
-import type { TextWriterMode } from '../writer/types'
+import { addUniversalRelationIn } from '../uim/relation/universalRelationTx'
+import { runWriteTransaction } from '../uim/runWriteTransaction'
+import { setPropsIn } from '../uim/universalTx'
 
 export interface SubmitAnswerParams {
   question: RelationQuestion
@@ -26,72 +26,51 @@ export interface SubmitAnswerParams {
   sourcePrefix?: string
 }
 
-export async function submitAnswer({
-  question,
-  answer,
-  comment,
-  sourcePrefix,
-}: SubmitAnswerParams): Promise<number> {
-  const ternaryWords = getTernaryWordIds(question)
-  await assertNotDuplicateTernaryRelation(question.type, ternaryWords)
+export async function submitAnswer(params: SubmitAnswerParams): Promise<string> {
+  const counts = createWriteCounts()
+  const relationId = await runWriteTransaction(RelationWriteStoreNames, (transaction) =>
+    submitAnswerIn(transaction, params, counts),
+  )
+  await recordWriteCounts(counts)
+  recordCreation(await openNoemaDB(), 'relationCount')
 
-  const relationId = await reserveRelationId(question.type)
-  try {
-    const source = createSource(relationId, sourcePrefix ?? EXPLORE_SOURCE_PREFIX)
-    const answerTarget = await createTarget('문장', answer.text, source)
-    const commentTarget = await createTarget(comment.mode, comment.text, source)
-    const newRelation = createNewRelation(question, {
-      answer: answerTarget,
-      comment: commentTarget,
-    })
-    await putRelation({ ...newRelation, relationId, createdAt: new Date() })
-  } catch (error) {
-    await discardReservedRelation(relationId)
-    throw error
-  }
+  const ternaryWords = getTernaryWordIds(params.question)
   if (ternaryWords) {
     await addInverseNamedAssociations(ternaryWords)
   }
   return relationId
 }
 
-async function reserveRelationId(type: WordRelationType): Promise<number> {
-  const db = await openNoemaDB()
-  const transaction = db.transaction(RELATIONS_STORE, 'readwrite')
-  const relationId = (await awaitRequest<IDBValidKey>(
-    transaction.objectStore(RELATIONS_STORE).add({ type }),
-  )) as number
-  await awaitTransaction(transaction)
+async function submitAnswerIn(
+  transaction: IDBTransaction,
+  { question, answer, comment, sourcePrefix }: SubmitAnswerParams,
+  counts: WriteCounts,
+): Promise<string> {
+  await assertNotDuplicateTernaryRelationIn(
+    transaction,
+    question.type,
+    getTernaryWordIds(question),
+  )
+  const answerTarget = await createTargetIn(transaction, '문장', answer.text, '', counts)
+  const commentTarget = await createTargetIn(
+    transaction,
+    comment.mode,
+    comment.text,
+    '',
+    counts,
+  )
+  const newRelation = createNewRelation(question, {
+    answer: answerTarget,
+    comment: commentTarget,
+  })
+  const relationId = await addUniversalRelationIn(
+    transaction,
+    toNewUniversalRelation(newRelation),
+    new Date(),
+  )
+  const source = createSource(relationId, sourcePrefix ?? EXPLORE_SOURCE_PREFIX)
+  for (const sentenceId of counts.sentenceIds) {
+    await setPropsIn(transaction, sentenceId, { source })
+  }
   return relationId
-}
-
-async function discardReservedRelation(relationId: number): Promise<void> {
-  const db = await openNoemaDB()
-  const transaction = db.transaction(RELATIONS_STORE, 'readwrite')
-  transaction.objectStore(RELATIONS_STORE).delete(relationId)
-  await awaitTransaction(transaction)
-}
-
-async function createTarget(
-  mode: TextWriterMode,
-  text: string,
-  source: string,
-): Promise<WordOrSentence | null> {
-  if (!text) {
-    return null
-  }
-  if (mode === '단어') {
-    return { type: 'word', id: await createWord(text) }
-  }
-  return { type: 'sentence', id: await createSentence(text, source) }
-}
-
-async function putRelation(
-  relation: NewRelation & Pick<WordRelation, 'relationId' | 'createdAt'>,
-): Promise<void> {
-  const db = await openNoemaDB()
-  const transaction = db.transaction(RELATIONS_STORE, 'readwrite')
-  transaction.objectStore(RELATIONS_STORE).put(relation)
-  await awaitTransaction(transaction)
-  recordCreation(db, 'relationCount')
 }

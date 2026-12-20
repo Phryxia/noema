@@ -1,11 +1,11 @@
-import { RELATIONS_STORE } from '../db/consts'
 import { findDuplicateTernaryRelationIdIn } from '../relation/findDuplicateTernaryRelationId'
-import type { TernaryRelation, TernaryWords } from '../relation/types'
+import type { TernaryWords } from '../relation/types'
+import { addUniversalRelationIn } from '../uim/relation/universalRelationTx'
 
 export async function addInverseIfMissing(
   transaction: IDBTransaction,
   words: TernaryWords,
-  inverseWordId: number,
+  inverseWordId: string,
   createdAt: Date,
 ): Promise<boolean> {
   const inverse: TernaryWords = {
@@ -21,11 +21,15 @@ export async function addInverseIfMissing(
   if (duplicateId !== null) {
     return false
   }
-  const relation: Omit<TernaryRelation, 'relationId'> = {
-    type: 'NamedAssociation',
-    ...inverse,
+  await addUniversalRelationIn(
+    transaction,
+    {
+      type: 'NamedAssociation',
+      from: inverse.word1Id,
+      to: inverse.word2Id,
+      relationName: inverse.word3Id,
+    },
     createdAt,
-  }
-  transaction.objectStore(RELATIONS_STORE).add(relation)
+  )
   return true
 }

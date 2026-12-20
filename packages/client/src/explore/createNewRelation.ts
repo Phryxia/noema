@@ -13,7 +13,7 @@ export interface RelationTargets {
   comment: WordOrSentence | null
 }
 
-type GivenWords = { wordId: number } | Partial<TernaryWords>
+type GivenWords = { wordId: string } | Partial<TernaryWords>
 
 type AnswerFields = { answer?: WordOrSentence }
 
@@ -31,7 +31,7 @@ export function createNewRelation(
   } as NewRelation
 }
 
-function placeGivenWords(given: QuestionGiven, wordIds: number[]): GivenWords {
+function placeGivenWords(given: QuestionGiven, wordIds: string[]): GivenWords {
   if (given === 'wordId') {
     return { wordId: wordIds[0] }
   }

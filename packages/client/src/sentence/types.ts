@@ -1,5 +1,5 @@
 export interface Sentence {
-  sentenceId: number
+  sentenceId: string
   value: string
   createdAt: Date
   modifiedAt?: Date

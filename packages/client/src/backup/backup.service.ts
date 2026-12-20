@@ -2,6 +2,8 @@ import { DB_NAME, DB_VERSION } from '../db/consts'
 import { clearAndBackfillCountLogs } from '../db/countLog/backfill'
 import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitRequest, awaitTransaction } from '../db/utils'
+import { convertLegacyDataIn } from '../uim/legacy/convertLegacyTx'
+import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
 import { decodeValue, encodeValue } from './serialize'
 import type { BackupEntry, NoemaBackup, ParsedBackup } from './types'
 
@@ -31,6 +33,8 @@ export async function importBackup({ backup, isCountLogStale }: ParsedBackup): P
     backup.stores[storeName]?.forEach((entry) => writeEntry(store, entry))
   })
   const completion = awaitTransaction(transaction)
+  await convertLegacyDataIn(transaction)
+  await convertLegacySideStoresIn(transaction)
   if (isCountLogStale) {
     await clearAndBackfillCountLogs(transaction)
   }

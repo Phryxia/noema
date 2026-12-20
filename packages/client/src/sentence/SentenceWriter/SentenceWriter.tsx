@@ -118,7 +118,7 @@ async function submitSentence(
 async function saveSentence(
   sentence: Sentence | undefined,
   draft: SentenceDraft,
-): Promise<number> {
+): Promise<string> {
   if (!sentence) {
     return createSentence(draft.value, draft.source)
   }

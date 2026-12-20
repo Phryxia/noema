@@ -1,6 +1,7 @@
 import { WORD_META_STORE, WORD_NODES_STORE } from '../db/consts'
-import { ROOT_NODE_ID } from '../word/consts'
 import type { BackupEntry } from './types'
+
+const ROOT_NODE_ID = 0
 
 interface BackupTrieNode {
   nodeId: number

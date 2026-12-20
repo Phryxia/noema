@@ -12,7 +12,3 @@ export async function getMappedIdIn(
   )
   return mapping?.id
 }
-
-export function putMappingIn(transaction: IDBTransaction, mapping: LegacyIdMapping): void {
-  transaction.objectStore(LEGACY_ID_MAP_STORE).put(mapping)
-}

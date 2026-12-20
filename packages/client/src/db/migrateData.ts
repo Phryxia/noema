@@ -5,6 +5,7 @@ import {
   UNIVERSAL_FLIP_VERSION,
 } from './consts'
 import { clearAndBackfillCountLogs } from './countLog/backfill'
+import { clearDbProgress } from './progress/dbProgress'
 import { mergeTitlesIntoRecentSentences } from './documentTitle/mergeTitlesIntoRecentSentences'
 import { migrateDocumentTitles } from './documentTitle/migrateDocumentTitles'
 import { migrateRetiredRelations } from './retiredRelation/migrateRetiredRelations'
@@ -21,9 +22,13 @@ export async function migrateData(
   if (oldVersion < RETIRED_RELATION_REMOVAL_VERSION) {
     await migrateLegacyStores(transaction, oldVersion)
   }
-  await convertLegacyDataIn(transaction)
-  await convertLegacySideStoresIn(transaction)
-  await clearAndBackfillCountLogs(transaction)
+  try {
+    await convertLegacyDataIn(transaction)
+    await convertLegacySideStoresIn(transaction)
+    await clearAndBackfillCountLogs(transaction)
+  } finally {
+    clearDbProgress()
+  }
 }
 
 async function migrateLegacyStores(

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
+import { DbProgressBar } from '../db/progress/DbProgressBar/DbProgressBar'
 import { ToastStack } from '../toast/ToastStack/ToastStack'
 import styles from './__root.module.css'
 
@@ -44,6 +45,7 @@ function RootLayout(): ReactElement {
         <Outlet />
       </main>
       <ToastStack />
+      <DbProgressBar />
       <TanStackRouterDevtools />
     </>
   )

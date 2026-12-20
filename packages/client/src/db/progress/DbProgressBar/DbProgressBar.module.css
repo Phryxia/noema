@@ -1,0 +1,14 @@
+.root {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  padding: calc(var(--pico-spacing) * 0.5) var(--pico-spacing);
+  background: var(--pico-background-color);
+  border-bottom: 1px solid var(--pico-muted-border-color);
+
+  progress {
+    margin-bottom: 0;
+  }
+}

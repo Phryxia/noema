@@ -7,6 +7,7 @@ import {
   WORD_META_STORE,
   WORD_NODES_STORE,
 } from '../../db/consts'
+import { runWritesWithProgress } from '../../db/progress/dbProgress'
 import { awaitRequest } from '../../db/utils'
 import type { UniversalEntity } from '../types'
 import { WORD_TRIE_ROOT_ID_KEY } from '../word/consts'
@@ -23,6 +24,8 @@ import type {
   LegacyTextRecord,
   LegacyTrieNode,
 } from './types'
+
+const CONVERSION_PROGRESS_LABEL = '범용 틀로 옮기는 중'
 
 export async function convertLegacyDataIn(
   transaction: IDBTransaction,
@@ -82,14 +85,16 @@ function flushStateIn(
   { graph, newMappings }: LegacyConversionState,
 ): void {
   const entityStore = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
+  const mapStore = transaction.objectStore(LEGACY_ID_MAP_STORE)
+  const writes: (() => IDBRequest)[] = []
   graph.dirtyIds.forEach((id) => {
     const entity = graph.entities.get(id)
     if (entity) {
-      entityStore.put(entity)
+      writes.push(() => entityStore.put(entity))
     }
   })
-  const mapStore = transaction.objectStore(LEGACY_ID_MAP_STORE)
-  newMappings.forEach((mapping) => mapStore.put(mapping))
+  newMappings.forEach((mapping) => writes.push(() => mapStore.put(mapping)))
+  runWritesWithProgress(CONVERSION_PROGRESS_LABEL, writes)
   if (graph.rootId !== undefined) {
     transaction.objectStore(WORD_META_STORE).put(graph.rootId, WORD_TRIE_ROOT_ID_KEY)
   }

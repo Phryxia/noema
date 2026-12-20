@@ -146,6 +146,9 @@ function ensureStores(db: IDBDatabase): void {
 
 function ensureIndexes(transaction: IDBTransaction): void {
   IndexSpecs.forEach(({ storeName, name, keyPath, options }) => {
+    if (!transaction.db.objectStoreNames.contains(storeName)) {
+      return
+    }
     const store = transaction.objectStore(storeName)
     if (store.indexNames.contains(name)) {
       return
@@ -155,6 +158,9 @@ function ensureIndexes(transaction: IDBTransaction): void {
 }
 
 function removeLegacyIndexes(transaction: IDBTransaction): void {
+  if (!transaction.db.objectStoreNames.contains(RELATIONS_STORE)) {
+    return
+  }
   const relationStore = transaction.objectStore(RELATIONS_STORE)
   if (relationStore.indexNames.contains(LEGACY_WORD_IDS_INDEX)) {
     relationStore.deleteIndex(LEGACY_WORD_IDS_INDEX)

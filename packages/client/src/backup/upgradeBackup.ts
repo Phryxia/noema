@@ -5,6 +5,8 @@ import {
   DOCUMENTS_STORE,
   LEGACY_CONCEPT_MAP_POSITIONS_STORE,
   LEGACY_QUESTIONS_STORE,
+  LEGACY_STORE_REMOVAL_VERSION,
+  LegacyWordMetaKeys,
   QUESTION_REMOVAL_VERSION,
   RECENT_DOCUMENTS_STORE,
   RECENT_SENTENCES_SIZE,
@@ -13,6 +15,7 @@ import {
   RELATIONS_STORE,
   RETIRED_RELATION_REMOVAL_VERSION,
   SENTENCES_STORE,
+  WORD_META_STORE,
 } from '../db/consts'
 import { checkIsStoredDocument } from '../db/documentTitle/checkIsStoredDocument'
 import { checkIsStoredSentence } from '../db/documentTitle/checkIsStoredSentence'
@@ -50,6 +53,11 @@ export function upgradeBackup(backup: NoemaBackup): NoemaBackup {
   }
   if (backup.version < RETIRED_RELATION_REMOVAL_VERSION) {
     upgradeRetiredRelations(stores, backup.exportedAt)
+  }
+  if (backup.version < LEGACY_STORE_REMOVAL_VERSION && stores[WORD_META_STORE]) {
+    stores[WORD_META_STORE] = stores[WORD_META_STORE].filter(
+      ({ key }) => typeof key !== 'string' || !LegacyWordMetaKeys.includes(key),
+    )
   }
   return { ...backup, version: DB_VERSION, stores }
 }

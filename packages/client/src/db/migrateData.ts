@@ -1,6 +1,7 @@
 import {
   DOCUMENT_TITLE_VERSION,
   LEGACY_PATH_REWRITE_VERSION,
+  LEGACY_STORE_REMOVAL_VERSION,
   RECENT_TITLE_SENTENCES_VERSION,
   RETIRED_RELATION_REMOVAL_VERSION,
   UNIVERSAL_FLIP_VERSION,
@@ -9,8 +10,9 @@ import { clearAndBackfillCountLogs } from './countLog/backfill'
 import { clearDbProgress } from './progress/dbProgress'
 import { mergeTitlesIntoRecentSentences } from './documentTitle/mergeTitlesIntoRecentSentences'
 import { migrateDocumentTitles } from './documentTitle/migrateDocumentTitles'
+import { removeLegacyStoresIn } from './removeLegacyStoresIn'
 import { migrateRetiredRelations } from './retiredRelation/migrateRetiredRelations'
-import { convertLegacyDataIn } from '../uim/legacy/convertLegacyTx'
+import { convertLegacyDataIn, loadLegacyRecordsIn } from '../uim/legacy/convertLegacyTx'
 import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
 import { rewriteLegacyPathsIn } from '../uim/legacy/rewriteLegacyPathsTx'
 
@@ -24,6 +26,9 @@ export async function migrateData(
   if (oldVersion < LEGACY_PATH_REWRITE_VERSION) {
     await rewriteLegacyPathsIn(transaction)
   }
+  if (oldVersion < LEGACY_STORE_REMOVAL_VERSION) {
+    removeLegacyStoresIn(transaction)
+  }
 }
 
 async function convertToUniversal(
@@ -34,7 +39,7 @@ async function convertToUniversal(
     await migrateLegacyStores(transaction, oldVersion)
   }
   try {
-    await convertLegacyDataIn(transaction)
+    await convertLegacyDataIn(transaction, await loadLegacyRecordsIn(transaction))
     await convertLegacySideStoresIn(transaction)
     await clearAndBackfillCountLogs(transaction)
   } finally {

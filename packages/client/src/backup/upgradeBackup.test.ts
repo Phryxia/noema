@@ -189,6 +189,23 @@ describe('upgradeBackup', () => {
     expect(upgraded.stores).toEqual({ relations: [], sentences: [] })
   })
 
+  it('v26 이하 백업은 wordMeta에서 옛 Trie 개수 키를 버리고 Trie 루트 키는 남긴다', () => {
+    const upgraded = upgradeBackup({
+      dbName: 'noema',
+      version: 26,
+      exportedAt: '',
+      stores: {
+        wordMeta: [
+          { key: 'trieNodeSize', value: 3 },
+          { key: 'wordSize', value: 1 },
+          { key: 'nextNodeId', value: 3 },
+          { key: 'wordTrieRootId', value: 'abc' },
+        ],
+      },
+    })
+    expect(upgraded.stores.wordMeta).toEqual([{ key: 'wordTrieRootId', value: 'abc' }])
+  })
+
   it('현재 버전 백업은 그대로 둔다', () => {
     const backup = { dbName: 'noema', version: DB_VERSION, exportedAt: '', stores: {} }
     expect(upgradeBackup(backup)).toBe(backup)

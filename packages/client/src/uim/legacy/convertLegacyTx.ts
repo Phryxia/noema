@@ -29,9 +29,9 @@ const CONVERSION_PROGRESS_LABEL = '범용 틀로 옮기는 중'
 
 export async function convertLegacyDataIn(
   transaction: IDBTransaction,
+  records: LegacyRecords,
 ): Promise<LegacyConversionReport> {
   const state = await loadStateIn(transaction)
-  const records = await loadRecordsIn(transaction)
   const report = convertLegacyRecords(state, records)
   flushStateIn(transaction, state)
   return report
@@ -57,7 +57,7 @@ async function loadStateIn(transaction: IDBTransaction): Promise<LegacyConversio
   }
 }
 
-async function loadRecordsIn(transaction: IDBTransaction): Promise<LegacyRecords> {
+export async function loadLegacyRecordsIn(transaction: IDBTransaction): Promise<LegacyRecords> {
   return {
     trieNodes: await awaitRequest<LegacyTrieNode[]>(
       transaction.objectStore(WORD_NODES_STORE).getAll(),

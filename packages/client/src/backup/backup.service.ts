@@ -6,6 +6,7 @@ import { awaitRequest, awaitTransaction } from '../db/utils'
 import { convertLegacyDataIn } from '../uim/legacy/convertLegacyTx'
 import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
 import { rewriteLegacyPathsIn } from '../uim/legacy/rewriteLegacyPathsTx'
+import { readBackupLegacyRecords } from './readBackupLegacyRecords'
 import { decodeValue, encodeValue } from './serialize'
 import type { BackupEntry, NoemaBackup, ParsedBackup } from './types'
 
@@ -40,7 +41,7 @@ export async function importBackup({ backup, isCountLogStale }: ParsedBackup): P
   runWritesWithProgress(IMPORT_PROGRESS_LABEL, writes)
   const completion = awaitTransaction(transaction)
   try {
-    await convertLegacyDataIn(transaction)
+    await convertLegacyDataIn(transaction, readBackupLegacyRecords(backup.stores))
     await convertLegacySideStoresIn(transaction)
     await rewriteLegacyPathsIn(transaction)
     if (isCountLogStale) {

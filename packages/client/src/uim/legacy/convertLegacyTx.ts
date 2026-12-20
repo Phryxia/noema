@@ -1,153 +1,96 @@
 import {
   DOCUMENTS_STORE,
+  LEGACY_ID_MAP_STORE,
   RELATIONS_STORE,
   SENTENCES_STORE,
+  UNIVERSAL_ENTITIES_STORE,
+  WORD_META_STORE,
   WORD_NODES_STORE,
 } from '../../db/consts'
 import { awaitRequest } from '../../db/utils'
-import type { UniversalRelationType } from '../relation/types'
-import { UniversalRelationSpecs } from '../relation/consts'
-import { addUniversalRelationIn } from '../relation/universalRelationTx'
-import { addTextNodeIn } from '../text/textNodeTx'
-import type { TextNodeKind } from '../text/types'
-import { setPropsIn } from '../universalTx'
-import { addUniversalWordIn } from '../word/universalWordTx'
-import { getMappedIdIn, putMappingIn } from './legacyIdMapTx'
-import { removePlaceholdersIn, resolveOrPlaceholderIn } from './placeholderTx'
+import type { UniversalEntity } from '../types'
+import { WORD_TRIE_ROOT_ID_KEY } from '../word/consts'
+import { convertLegacyRecords } from './convertLegacyRecords'
+import { createMemoryGraph } from './memoryGraph'
+import { createMappingKey } from './placeholderTx'
+import type { LegacyConversionState } from './placeholderTx'
 import type {
   LegacyConversionReport,
-  LegacyReferenceTarget,
+  LegacyIdMapping,
+  LegacyRecords,
   LegacyRelation,
   LegacyText,
+  LegacyTextRecord,
   LegacyTrieNode,
 } from './types'
-import { resolveLegacyRelationEnds, restoreLegacyWordValues } from './utils'
 
 export async function convertLegacyDataIn(
   transaction: IDBTransaction,
 ): Promise<LegacyConversionReport> {
-  const words = await convertWordsIn(transaction)
-  const sentences = await convertTextsIn(transaction, 'sentence', SENTENCES_STORE)
-  const documents = await convertTextsIn(transaction, 'document', DOCUMENTS_STORE)
-  const skippedRelationIds: number[] = []
-  const placeholderIds = new Set<string>()
-  const relations = await convertRelationsIn(transaction, skippedRelationIds, placeholderIds)
-  removePlaceholdersIn(transaction, placeholderIds)
-  return {
-    words,
-    sentences,
-    documents,
-    relations,
-    skippedRelationIds,
-    missingTargets: placeholderIds.size,
-  }
+  const state = await loadStateIn(transaction)
+  const records = await loadRecordsIn(transaction)
+  const report = convertLegacyRecords(state, records)
+  flushStateIn(transaction, state)
+  return report
 }
 
-async function convertWordsIn(transaction: IDBTransaction): Promise<number> {
-  const nodes = await awaitRequest<LegacyTrieNode[]>(
-    transaction.objectStore(WORD_NODES_STORE).getAll(),
+async function loadStateIn(transaction: IDBTransaction): Promise<LegacyConversionState> {
+  const entities = await awaitRequest<UniversalEntity[]>(
+    transaction.objectStore(UNIVERSAL_ENTITIES_STORE).getAll(),
   )
-  const values = restoreLegacyWordValues(nodes)
-  let converted = 0
-  for (const node of nodes) {
-    const value = values.get(node.nodeId)
-    if (!node.createdAt || !value || (await getMappedIdIn(transaction, 'word', node.nodeId))) {
-      continue
-    }
-    const { wordId } = await addUniversalWordIn(transaction, value, node.createdAt)
-    await stampModifiedAtIn(transaction, wordId, node.modifiedAt)
-    putMappingIn(transaction, { kind: 'word', legacyId: node.nodeId, id: wordId })
-    converted += 1
+  const mappings = await awaitRequest<LegacyIdMapping[]>(
+    transaction.objectStore(LEGACY_ID_MAP_STORE).getAll(),
+  )
+  const rootId = await awaitRequest<string | undefined>(
+    transaction.objectStore(WORD_META_STORE).get(WORD_TRIE_ROOT_ID_KEY),
+  )
+  return {
+    graph: createMemoryGraph(entities, rootId),
+    mappedIds: new Map(
+      mappings.map(({ kind, legacyId, id }) => [createMappingKey(kind, legacyId), id]),
+    ),
+    newMappings: [],
+    placeholderIds: new Set(),
   }
-  return converted
 }
 
-async function convertTextsIn(
+async function loadRecordsIn(transaction: IDBTransaction): Promise<LegacyRecords> {
+  return {
+    trieNodes: await awaitRequest<LegacyTrieNode[]>(
+      transaction.objectStore(WORD_NODES_STORE).getAll(),
+    ),
+    sentences: await loadTextsIn(transaction, SENTENCES_STORE),
+    documents: await loadTextsIn(transaction, DOCUMENTS_STORE),
+    relations: await awaitRequest<LegacyRelation[]>(
+      transaction.objectStore(RELATIONS_STORE).getAll(),
+    ),
+  }
+}
+
+async function loadTextsIn(
   transaction: IDBTransaction,
-  kind: TextNodeKind,
   storeName: string,
-): Promise<number> {
+): Promise<LegacyTextRecord[]> {
   const store = transaction.objectStore(storeName)
   const legacyIds = await awaitRequest(store.getAllKeys())
   const texts = await awaitRequest<LegacyText[]>(store.getAll())
-  let converted = 0
-  for (const [index, text] of texts.entries()) {
-    const legacyId = Number(legacyIds[index])
-    if (!text.value || (await getMappedIdIn(transaction, kind, legacyId))) {
-      continue
-    }
-    const id = await addTextNodeIn(
-      transaction,
-      kind,
-      text.value,
-      text.source ?? '',
-      text.createdAt,
-    )
-    await stampModifiedAtIn(transaction, id, text.modifiedAt)
-    putMappingIn(transaction, { kind, legacyId, id })
-    converted += 1
-  }
-  return converted
+  return texts.map((text, index) => ({ legacyId: Number(legacyIds[index]), text }))
 }
 
-async function convertRelationsIn(
+function flushStateIn(
   transaction: IDBTransaction,
-  skippedRelationIds: number[],
-  placeholderIds: Set<string>,
-): Promise<number> {
-  const relations = await awaitRequest<LegacyRelation[]>(
-    transaction.objectStore(RELATIONS_STORE).getAll(),
-  )
-  let converted = 0
-  for (const relation of relations) {
-    if (await getMappedIdIn(transaction, 'relation', relation.relationId)) {
-      continue
+  { graph, newMappings }: LegacyConversionState,
+): void {
+  const entityStore = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
+  graph.dirtyIds.forEach((id) => {
+    const entity = graph.entities.get(id)
+    if (entity) {
+      entityStore.put(entity)
     }
-    const id = await convertRelationIn(transaction, relation, placeholderIds)
-    if (!id) {
-      skippedRelationIds.push(relation.relationId)
-      continue
-    }
-    putMappingIn(transaction, { kind: 'relation', legacyId: relation.relationId, id })
-    converted += 1
-  }
-  return converted
-}
-
-async function convertRelationIn(
-  transaction: IDBTransaction,
-  relation: LegacyRelation,
-  placeholderIds: Set<string>,
-): Promise<string | undefined> {
-  const ends = resolveLegacyRelationEnds(relation)
-  if (!(relation.type in UniversalRelationSpecs) || !ends.from || !ends.to) {
-    return undefined
-  }
-  const resolve = (target: LegacyReferenceTarget): Promise<string> =>
-    resolveOrPlaceholderIn(transaction, target, placeholderIds)
-  const from = await resolve(ends.from)
-  const to = await resolve(ends.to)
-  const relationName = ends.relationName && (await resolve(ends.relationName))
-  const comment = ends.comment && (await resolve(ends.comment))
-  try {
-    const id = await addUniversalRelationIn(
-      transaction,
-      { type: relation.type as UniversalRelationType, from, to, relationName, comment },
-      relation.createdAt,
-    )
-    await stampModifiedAtIn(transaction, id, relation.modifiedAt)
-    return id
-  } catch {
-    return undefined
-  }
-}
-
-async function stampModifiedAtIn(
-  transaction: IDBTransaction,
-  id: string,
-  modifiedAt?: Date,
-): Promise<void> {
-  if (modifiedAt) {
-    await setPropsIn(transaction, id, { modifiedAt: modifiedAt.toISOString() })
+  })
+  const mapStore = transaction.objectStore(LEGACY_ID_MAP_STORE)
+  newMappings.forEach((mapping) => mapStore.put(mapping))
+  if (graph.rootId !== undefined) {
+    transaction.objectStore(WORD_META_STORE).put(graph.rootId, WORD_TRIE_ROOT_ID_KEY)
   }
 }

@@ -1,9 +1,13 @@
-import { UNIVERSAL_ENTITIES_STORE } from '../../db/consts'
-import { awaitRequest } from '../../db/utils'
-import type { UniversalNode } from '../types'
-import { createEntityId } from '../utils'
-import { getMappedIdIn, putMappingIn } from './legacyIdMapTx'
-import type { LegacyReferenceTarget } from './types'
+import { addMemoryNode, removeMemoryEntity } from './memoryGraph'
+import type { MemoryGraph } from './memoryGraph'
+import type { LegacyIdMapping, LegacyKind, LegacyReferenceTarget } from './types'
+
+export interface LegacyConversionState {
+  graph: MemoryGraph
+  mappedIds: Map<string, string>
+  newMappings: LegacyIdMapping[]
+  placeholderIds: Set<string>
+}
 
 const PlaceholderFlagKeys: Record<string, string> = {
   word: 'isWord',
@@ -11,36 +15,43 @@ const PlaceholderFlagKeys: Record<string, string> = {
   document: 'isDocument',
 }
 
-export async function resolveOrPlaceholderIn(
-  transaction: IDBTransaction,
-  target: LegacyReferenceTarget,
-  placeholderIds: Set<string>,
-): Promise<string> {
-  const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
-  const mappedId = await getMappedIdIn(transaction, target.kind, target.legacyId)
-  if (mappedId && (await awaitRequest<number>(store.count(mappedId)))) {
-    return mappedId
-  }
-  const id = mappedId ?? createEntityId()
-  const placeholder: UniversalNode = {
-    id,
-    type: 'node',
-    props: { [PlaceholderFlagKeys[target.kind]]: true },
-    inlets: [],
-    outlets: [],
-  }
-  store.put(placeholder)
-  if (!mappedId) {
-    putMappingIn(transaction, { kind: target.kind, legacyId: target.legacyId, id })
-  }
-  placeholderIds.add(id)
-  return id
+export function createMappingKey(kind: LegacyKind, legacyId: number): string {
+  return `${kind}:${legacyId}`
 }
 
-export function removePlaceholdersIn(
-  transaction: IDBTransaction,
-  placeholderIds: Set<string>,
-): void {
-  const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
-  placeholderIds.forEach((id) => store.delete(id))
+export function getMappedId(
+  state: LegacyConversionState,
+  kind: LegacyKind,
+  legacyId: number,
+): string | undefined {
+  return state.mappedIds.get(createMappingKey(kind, legacyId))
+}
+
+export function addMapping(state: LegacyConversionState, mapping: LegacyIdMapping): void {
+  state.mappedIds.set(createMappingKey(mapping.kind, mapping.legacyId), mapping.id)
+  state.newMappings.push(mapping)
+}
+
+export function resolveOrPlaceholder(
+  state: LegacyConversionState,
+  target: LegacyReferenceTarget,
+): string {
+  const mappedId = getMappedId(state, target.kind, target.legacyId)
+  if (mappedId && state.graph.entities.has(mappedId)) {
+    return mappedId
+  }
+  const placeholder = addMemoryNode(
+    state.graph,
+    { [PlaceholderFlagKeys[target.kind]]: true },
+    mappedId,
+  )
+  if (!mappedId) {
+    addMapping(state, { kind: target.kind, legacyId: target.legacyId, id: placeholder.id })
+  }
+  state.placeholderIds.add(placeholder.id)
+  return placeholder.id
+}
+
+export function removePlaceholders(state: LegacyConversionState): void {
+  state.placeholderIds.forEach((id) => removeMemoryEntity(state.graph, id))
 }

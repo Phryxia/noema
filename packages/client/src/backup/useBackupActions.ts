@@ -6,6 +6,8 @@ import { invalidateAllAcrossTabs } from '../query/invalidateAcrossTabs'
 
 interface BackupActions {
   isBusy: boolean
+  isExporting: boolean
+  isImporting: boolean
   exportToFile: () => void
   importFromFile: (file: File) => void
 }
@@ -27,6 +29,8 @@ export function useBackupActions(): BackupActions {
 
   return {
     isBusy: isExporting || isImporting,
+    isExporting,
+    isImporting,
     exportToFile: (): void => exportToFile(),
     importFromFile,
   }

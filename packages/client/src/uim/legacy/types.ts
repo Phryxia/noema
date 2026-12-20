@@ -36,6 +36,18 @@ export interface LegacyText {
   source?: string
 }
 
+export interface LegacyTextRecord {
+  legacyId: number
+  text: LegacyText
+}
+
+export interface LegacyRecords {
+  trieNodes: LegacyTrieNode[]
+  sentences: LegacyTextRecord[]
+  documents: LegacyTextRecord[]
+  relations: LegacyRelation[]
+}
+
 export interface LegacyReference {
   type: 'word' | 'sentence'
   id: number

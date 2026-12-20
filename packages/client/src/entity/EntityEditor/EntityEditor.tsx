@@ -2,6 +2,7 @@ import type { FormEvent, ReactElement } from 'react'
 import { useState } from 'react'
 import classnames from 'classnames/bind'
 import type { UniversalEntity } from '../../uim/types'
+import { EntityStructure } from '../EntityStructure/EntityStructure'
 import { EntitySearchDialog } from '../EntitySearchDialog/EntitySearchDialog'
 import {
   checkIsSameProps,
@@ -12,6 +13,7 @@ import {
 } from '../propDraft'
 import { PropRow } from '../PropRow/PropRow'
 import type { PropDraft } from '../types'
+import { EntityHeader } from './EntityHeader'
 import { useEntityMutations } from './useEntityMutations'
 import styles from './EntityEditor.module.css'
 
@@ -64,6 +66,8 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
   return (
     <>
       <form onSubmit={handleSubmit}>
+        <EntityHeader canSave={canSave} isBusy={isBusy} onDelete={handleDelete} />
+        <EntityStructure entity={entity} />
         <ul className={cx('props')}>
           <li className={cx('head')}>
             <span>키</span>
@@ -86,19 +90,6 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
             </button>
           </li>
         </ul>
-        <div className={cx('actions')}>
-          <button
-            type="button"
-            className={cx('delete')}
-            disabled={isBusy}
-            onClick={handleDelete}
-          >
-            삭제
-          </button>
-          <button type="submit" disabled={!canSave}>
-            수정
-          </button>
-        </div>
       </form>
       {pickingRowId !== null && (
         <EntitySearchDialog onCancel={() => setPickingRowId(null)} onSelect={pickReference} />

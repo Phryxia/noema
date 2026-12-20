@@ -9,8 +9,15 @@
     display: contents;
   }
 
-  dt {
+  dt,
+  .label {
     color: var(--pico-muted-color);
+  }
+
+  .identity {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
   }
 
   dd {

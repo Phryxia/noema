@@ -19,9 +19,11 @@ export function EntityStructure({ entity }: EntityStructureProps): ReactElement 
   return (
     <dl className={cx('root')}>
       <dt>id</dt>
-      <dd>{entity.id}</dd>
-      <dt>type</dt>
-      <dd>{entity.type}</dd>
+      <dd className={cx('identity')}>
+        <span>{entity.id}</span>
+        <span className={cx('label')}>type</span>
+        <span>{entity.type}</span>
+      </dd>
       {listFields(entity).map(({ label, ids }) => (
         <div key={label} className={cx('field')}>
           <dt>{label}</dt>

@@ -9,18 +9,18 @@ import { MetaFields } from '../meta/MetaFields/MetaFields'
 import { WordSentences } from '../s2w/WordSentences/WordSentences'
 import { WordTags } from '../tag/WordTags/WordTags'
 
-export const Route = createFileRoute('/word/$word')({
+export const Route = createFileRoute('/word/$wordId')({
   beforeLoad: async ({ params }) => {
-    const wordId = await findWordRedirectId(params.word)
+    const wordId = await findWordRedirectId(params.wordId)
     if (wordId) {
-      throw redirect({ to: '/word/$word', params: { word: wordId }, replace: true })
+      throw redirect({ to: '/word/$wordId', params: { wordId }, replace: true })
     }
   },
   component: WordPage,
 })
 
 function WordPage(): ReactElement {
-  const { word: wordId } = Route.useParams()
+  const { wordId } = Route.useParams()
   const navigate = useNavigate()
   const { data: node, isPending } = useQuery({
     queryKey: [WORD_NODE_QUERY_KEY, wordId],
@@ -48,7 +48,7 @@ function WordPage(): ReactElement {
         key={node.nodeId}
         node={node}
         onMoved={(nodeId) =>
-          navigate({ to: '/word/$word', params: { word: nodeId }, replace: true })
+          navigate({ to: '/word/$wordId', params: { wordId: nodeId }, replace: true })
         }
         onDeleted={() => navigate({ to: '/' })}
       />

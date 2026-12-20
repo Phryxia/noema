@@ -29,7 +29,7 @@ export function WordSuggestionLabel({
   }
 
   return (
-    <Link to="/word/$word" params={{ word: wordId }}>
+    <Link to="/word/$wordId" params={{ wordId }}>
       {label}
     </Link>
   )

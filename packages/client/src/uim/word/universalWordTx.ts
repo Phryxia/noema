@@ -30,6 +30,7 @@ export async function addUniversalWordIn(
   }
   const word = await addNodeIn(transaction, {
     isWord: true,
+    value,
     trieNode: { id: trieNode.id },
     wordCreatedAt: createdAt.toISOString(),
   })
@@ -98,6 +99,7 @@ export async function renameUniversalWordIn(
   const newTrieNode = await insertTriePathIn(transaction, value)
   await setPropsIn(transaction, newTrieNode.id, { word: { id: wordId } })
   await setPropsIn(transaction, wordId, {
+    value,
     trieNode: { id: newTrieNode.id },
     modifiedAt: modifiedAt.toISOString(),
   })

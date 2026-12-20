@@ -1,4 +1,9 @@
-import { DB_NAME, DB_VERSION, RETIRED_RELATION_REMOVAL_VERSION } from '../db/consts'
+import {
+  DB_NAME,
+  DB_VERSION,
+  RETIRED_RELATION_REMOVAL_VERSION,
+  WORD_VALUE_VERSION,
+} from '../db/consts'
 import { BACKUP_FILE_PREFIX } from './consts'
 import type { NoemaBackup, ParsedBackup } from './types'
 import { upgradeBackup } from './upgradeBackup'
@@ -17,6 +22,7 @@ export function parseBackup(text: string): ParsedBackup {
   return {
     backup: upgradeBackup(parsed),
     isCountLogStale: parsed.version < RETIRED_RELATION_REMOVAL_VERSION,
+    isWordValueMissing: parsed.version < WORD_VALUE_VERSION,
   }
 }
 

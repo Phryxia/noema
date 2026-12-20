@@ -79,6 +79,7 @@ export function addMemoryWord(graph: MemoryGraph, value: string, createdAt: Date
   }
   const word = addMemoryNode(graph, {
     isWord: true,
+    value,
     trieNode: { id: trieNode.id },
     wordCreatedAt: createdAt.toISOString(),
   })

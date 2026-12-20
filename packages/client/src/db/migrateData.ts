@@ -5,6 +5,7 @@ import {
   RECENT_TITLE_SENTENCES_VERSION,
   RETIRED_RELATION_REMOVAL_VERSION,
   UNIVERSAL_FLIP_VERSION,
+  WORD_VALUE_VERSION,
 } from './consts'
 import { clearAndBackfillCountLogs } from './countLog/backfill'
 import { clearDbProgress } from './progress/dbProgress'
@@ -15,6 +16,7 @@ import { migrateRetiredRelations } from './retiredRelation/migrateRetiredRelatio
 import { convertLegacyDataIn, loadLegacyRecordsIn } from '../uim/legacy/convertLegacyTx'
 import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
 import { rewriteLegacyPathsIn } from '../uim/legacy/rewriteLegacyPathsTx'
+import { backfillWordValuesIn } from '../uim/word/backfillWordValuesTx'
 
 export async function migrateData(
   transaction: IDBTransaction,
@@ -25,6 +27,13 @@ export async function migrateData(
   }
   if (oldVersion < LEGACY_PATH_REWRITE_VERSION) {
     await rewriteLegacyPathsIn(transaction)
+  }
+  if (oldVersion < WORD_VALUE_VERSION) {
+    try {
+      await backfillWordValuesIn(transaction)
+    } finally {
+      clearDbProgress()
+    }
   }
   if (oldVersion < LEGACY_STORE_REMOVAL_VERSION) {
     removeLegacyStoresIn(transaction)

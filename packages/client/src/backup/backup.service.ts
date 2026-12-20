@@ -6,6 +6,7 @@ import { awaitRequest, awaitTransaction } from '../db/utils'
 import { convertLegacyDataIn } from '../uim/legacy/convertLegacyTx'
 import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
 import { rewriteLegacyPathsIn } from '../uim/legacy/rewriteLegacyPathsTx'
+import { backfillWordValuesIn } from '../uim/word/backfillWordValuesTx'
 import { readBackupLegacyRecords } from './readBackupLegacyRecords'
 import { decodeValue, encodeValue } from './serialize'
 import type { BackupEntry, NoemaBackup, ParsedBackup } from './types'
@@ -28,7 +29,11 @@ export async function exportBackup(): Promise<NoemaBackup> {
   }
 }
 
-export async function importBackup({ backup, isCountLogStale }: ParsedBackup): Promise<void> {
+export async function importBackup({
+  backup,
+  isCountLogStale,
+  isWordValueMissing,
+}: ParsedBackup): Promise<void> {
   const db = await openNoemaDB()
   const storeNames = Array.from(db.objectStoreNames)
   const transaction = db.transaction(storeNames, 'readwrite')
@@ -44,6 +49,9 @@ export async function importBackup({ backup, isCountLogStale }: ParsedBackup): P
     await convertLegacyDataIn(transaction, readBackupLegacyRecords(backup.stores))
     await convertLegacySideStoresIn(transaction)
     await rewriteLegacyPathsIn(transaction)
+    if (isWordValueMissing) {
+      await backfillWordValuesIn(transaction)
+    }
     if (isCountLogStale) {
       await clearAndBackfillCountLogs(transaction)
     }

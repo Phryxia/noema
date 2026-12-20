@@ -8,6 +8,7 @@ export interface NoemaBackup {
 export interface ParsedBackup {
   backup: NoemaBackup
   isCountLogStale: boolean
+  isWordValueMissing: boolean
 }
 
 export interface BackupEntry {

@@ -4,10 +4,11 @@ import {
   UNIVERSAL_RELATION_NAME_INDEX,
 } from '../../db/consts'
 import { awaitRequest } from '../../db/utils'
+import { listEdgesBySideIn } from '../edgeIndexTx'
 import type { UniversalEdge, UniversalNode } from '../types'
 import { getEntityIn } from '../universalTx'
 import { appendUniqueId, checkIsUIMReference } from '../utils'
-import { getRelationEdgeIn } from './universalRelationTx'
+import { checkIsRelationEdge } from './universalRelationTx'
 
 const ReferenceIndexNames = [UNIVERSAL_RELATION_NAME_INDEX, UNIVERSAL_COMMENT_INDEX]
 const ReferencePropKeys = ['relationName', 'comment']
@@ -16,26 +17,24 @@ export async function listRelationIdsOfIn(
   transaction: IDBTransaction,
   nodeId: string,
 ): Promise<string[]> {
-  const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
-  const [endRelationIds, ...referenceKeys] = await Promise.all([
-    listEndRelationIdsIn(transaction, nodeId),
-    ...ReferenceIndexNames.map((indexName) =>
-      awaitRequest(store.index(indexName).getAllKeys(nodeId)),
-    ),
-  ])
-  return Array.from(new Set(endRelationIds.concat(referenceKeys.flat().map(String))))
+  const edges = await listRelationEdgesOfIn(transaction, nodeId)
+  return edges.map((edge) => edge.id)
 }
 
-async function listEndRelationIdsIn(
+export async function listRelationEdgesOfIn(
   transaction: IDBTransaction,
   nodeId: string,
-): Promise<string[]> {
-  const node = await getEntityIn(transaction, nodeId)
-  const edgeIds = node?.type === 'node' ? node.outlets.concat(node.inlets) : []
-  const edges = await Promise.all(
-    edgeIds.map((edgeId) => getRelationEdgeIn(transaction, edgeId)),
-  )
-  return edgeIds.filter((_edgeId, index) => !!edges[index])
+): Promise<UniversalEdge[]> {
+  const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
+  const found = await Promise.all([
+    listEdgesBySideIn(transaction, nodeId, 'from'),
+    listEdgesBySideIn(transaction, nodeId, 'to'),
+    ...ReferenceIndexNames.map((indexName) =>
+      awaitRequest<UniversalEdge[]>(store.index(indexName).getAll(nodeId)),
+    ),
+  ])
+  const edgeById = new Map(found.flat().map((edge) => [edge.id, edge]))
+  return Array.from(edgeById.values()).filter(checkIsRelationEdge)
 }
 
 export async function findDuplicateNamedAssociationIdIn(
@@ -45,14 +44,12 @@ export async function findDuplicateNamedAssociationIdIn(
   relationName: string,
   excludeRelationId?: string,
 ): Promise<string | null> {
-  const node = await getEntityIn(transaction, from)
-  const edgeIds = node?.type === 'node' ? node.outlets : []
-  const edges = await Promise.all(
-    edgeIds.map((edgeId) => getRelationEdgeIn(transaction, edgeId)),
-  )
+  const edges = await listEdgesBySideIn(transaction, from, 'from')
   const duplicated = edges.find(
     (edge) =>
-      edge && edge.id !== excludeRelationId && checkIsSameAssociation(edge, to, relationName),
+      edge.id !== excludeRelationId &&
+      checkIsRelationEdge(edge) &&
+      checkIsSameAssociation(edge, to, relationName),
   )
   return duplicated?.id ?? null
 }
@@ -65,13 +62,11 @@ export async function replaceReferencesIn(
   if (fromId === toId) {
     return
   }
-  const relationIds = await listRelationIdsOfIn(transaction, fromId)
-  const [source, target, ...found] = await Promise.all([
+  const [source, target, edges] = await Promise.all([
     getEntityIn(transaction, fromId),
     getEntityIn(transaction, toId),
-    ...relationIds.map((relationId) => getRelationEdgeIn(transaction, relationId)),
+    listRelationEdgesOfIn(transaction, fromId),
   ])
-  const edges = found.filter((edge) => !!edge)
   if (!edges.length) {
     return
   }

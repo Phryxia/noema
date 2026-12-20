@@ -115,10 +115,14 @@ export async function getRelationEdgeIn(
   id: string,
 ): Promise<UniversalEdge | undefined> {
   const entity = await getEntityIn(transaction, id)
-  if (entity?.type !== 'edge' || typeof entity.props[RELATION_CREATED_AT_KEY] !== 'string') {
-    return undefined
-  }
-  return String(entity.props.type) in UniversalRelationSpecs ? entity : undefined
+  return entity?.type === 'edge' && checkIsRelationEdge(entity) ? entity : undefined
+}
+
+export function checkIsRelationEdge(edge: UniversalEdge): boolean {
+  return (
+    typeof edge.props[RELATION_CREATED_AT_KEY] === 'string' &&
+    String(edge.props.type) in UniversalRelationSpecs
+  )
 }
 
 async function buildReferencePropsIn(

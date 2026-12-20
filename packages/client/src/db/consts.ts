@@ -1,5 +1,5 @@
 export const DB_NAME = 'noema'
-export const DB_VERSION = 24
+export const DB_VERSION = 26
 export const UNIVERSAL_FLIP_VERSION = 22
 export const LEGACY_PATH_REWRITE_VERSION = 24
 export const QUESTION_REMOVAL_VERSION = 11
@@ -21,6 +21,8 @@ export const COMMENT_INDEX = 'comment'
 export const DOCUMENT_ID_INDEX = 'documentId'
 export const SENTENCE_ID_INDEX = 'sentenceId'
 export const INVERSE_WORD_ID_INDEX = 'inverseWordId'
+export const UNIVERSAL_EDGE_FROM_INDEX = 'from'
+export const UNIVERSAL_EDGE_TO_INDEX = 'to'
 export const UNIVERSAL_RELATION_NAME_INDEX = 'props.relationName.id'
 export const UNIVERSAL_COMMENT_INDEX = 'props.comment.id'
 export const UNIVERSAL_WORD_CREATED_AT_INDEX = 'props.wordCreatedAt'

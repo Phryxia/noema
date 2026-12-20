@@ -1,5 +1,8 @@
+import { UNIVERSAL_EDGE_TO_INDEX, UNIVERSAL_ENTITIES_STORE } from '../../db/consts'
+import { awaitRequest } from '../../db/utils'
 import { createEntityReader } from '../entityReader'
 import type { EntityReader } from '../entityReader'
+import type { UniversalEdge } from '../types'
 import { checkIsUIMReference } from '../utils'
 
 type PathReader = (trieNodeId: string) => Promise<string>
@@ -9,7 +12,7 @@ export function restoreUniversalWordValuesIn(
   wordIds: string[],
 ): Promise<(string | null)[]> {
   const read = createEntityReader(transaction)
-  const readPath = createPathReader(read)
+  const readPath = createPathReader(transaction, read)
   return Promise.all(wordIds.map((wordId) => restoreValue(read, readPath, wordId)))
 }
 
@@ -26,7 +29,11 @@ async function restoreValue(
   return checkIsUIMReference(trieNode) ? readPath(trieNode.id) : ''
 }
 
-function createPathReader(read: EntityReader): PathReader {
+function createPathReader(transaction: IDBTransaction, read: EntityReader): PathReader {
+  const inletIndex = transaction
+    .objectStore(UNIVERSAL_ENTITIES_STORE)
+    .index(UNIVERSAL_EDGE_TO_INDEX)
+
   const pending = new Map<string, Promise<string>>()
 
   function readPath(trieNodeId: string): Promise<string> {
@@ -40,12 +47,15 @@ function createPathReader(read: EntityReader): PathReader {
   }
 
   async function computePath(trieNodeId: string): Promise<string> {
-    const node = await read(trieNodeId)
+    const [node, inletEdges] = await Promise.all([
+      read(trieNodeId),
+      awaitRequest<UniversalEdge[]>(inletIndex.getAll(trieNodeId)),
+    ])
     if (node?.type !== 'node' || !node.inlets.length) {
       return ''
     }
-    const parentEdge = await read(node.inlets[0])
-    const parentPath = parentEdge?.type === 'edge' ? await readPath(parentEdge.from) : ''
+    const parentEdge = inletEdges.find((edge) => edge.id === node.inlets[0])
+    const parentPath = parentEdge ? await readPath(parentEdge.from) : ''
     return parentPath + String(node.props.value)
   }
 

@@ -3,11 +3,12 @@ import type { QnaSearchSpace } from './types'
 import { UNIVERSAL_ENTITIES_STORE } from '../../db/consts'
 import { openNoemaDB } from '../../db/openNoemaDB'
 import { checkIsWordRelation } from '../../relation/checkIsWordRelation'
-import { readRelationIn, toRelationsIn } from '../../relation/relationAdapterTx'
+import { toRelationsIn } from '../../relation/relationAdapterTx'
 import type { WordRelation } from '../../relation/types'
 import { resolveSentenceMap } from '../../sentence/resolveSentenceMap'
 import { listAllRelationsIn } from '../../uim/relation/relationListTx'
-import { listRelationIdsOfIn } from '../../uim/relation/relationLookupTx'
+import { listRelationEdgesOfIn } from '../../uim/relation/relationLookupTx'
+import { toUniversalRelation } from '../../uim/relation/universalRelationTx'
 import {
   collectSentenceIds,
   collectWordIds,
@@ -36,13 +37,9 @@ async function resolveSearchSpace(relations: WordRelation[]): Promise<QnaSearchS
 async function getWordRelationsOf(wordId: string): Promise<WordRelation[]> {
   const db = await openNoemaDB()
   const transaction = db.transaction(UNIVERSAL_ENTITIES_STORE)
-  const relationIds = await listRelationIdsOfIn(transaction, wordId)
-  const relations = await Promise.all(
-    relationIds.map((relationId) => readRelationIn(transaction, relationId)),
-  )
-  return relations.filter(
-    (relation): relation is WordRelation => !!relation && checkIsWordRelation(relation),
-  )
+  const edges = await listRelationEdgesOfIn(transaction, wordId)
+  const relations = await toRelationsIn(transaction, edges.map(toUniversalRelation))
+  return relations.filter(checkIsWordRelation)
 }
 
 async function getAllWordRelations(): Promise<WordRelation[]> {

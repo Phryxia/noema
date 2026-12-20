@@ -96,7 +96,7 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
             삭제
           </button>
           <button type="submit" disabled={!canSave}>
-            수정하기
+            수정
           </button>
         </div>
       </form>

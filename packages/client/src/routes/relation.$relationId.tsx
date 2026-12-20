@@ -70,7 +70,7 @@ function RelationEditor({ snapshot }: RelationEditorProps): ReactElement {
       title="관계"
       editor={editor}
       meta={[
-        { label: 'relationId', value: relation.relationId },
+        { label: 'relationId', value: relation.relationId, isEntityId: true },
         { label: 'createdAt', value: relation.createdAt },
         { label: 'modifiedAt', value: relation.modifiedAt },
       ]}

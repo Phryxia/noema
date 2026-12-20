@@ -34,7 +34,7 @@ export function PairRelationPage({ relation, rows }: PairRelationPageProps): Rea
       <h2>관계</h2>
       <MetaFields
         fields={[
-          { label: 'relationId', value: relation.relationId },
+          { label: 'relationId', value: relation.relationId, isEntityId: true },
           { label: 'createdAt', value: relation.createdAt },
           { label: 'modifiedAt', value: relation.modifiedAt },
         ]}

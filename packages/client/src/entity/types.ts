@@ -6,3 +6,16 @@ export interface PropDraft {
   type: PropType
   text: string
 }
+
+export type LinkLabel = 'from' | 'to' | 'inlets' | 'outlets'
+
+export interface LinkField {
+  label: LinkLabel
+  ids: string[]
+  isList: boolean
+}
+
+export interface LinkTarget {
+  label: LinkLabel
+  index: number | null
+}

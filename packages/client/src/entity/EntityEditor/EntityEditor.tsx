@@ -3,6 +3,7 @@ import { useState } from 'react'
 import classnames from 'classnames/bind'
 import type { UniversalEntity } from '../../uim/types'
 import { EntityStructure } from '../EntityStructure/EntityStructure'
+import { useLinkFields } from '../EntityStructure/useLinkFields'
 import { EntitySearchDialog } from '../EntitySearchDialog/EntitySearchDialog'
 import {
   checkIsSameProps,
@@ -28,10 +29,13 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
   const [drafts, setDrafts] = useState(() => createPropDrafts(entity.props))
   const [nextRowId, setNextRowId] = useState(drafts.length)
   const [pickingRowId, setPickingRowId] = useState<number | null>(null)
+  const linkFields = useLinkFields(entity)
   const { save, remove, isBusy } = useEntityMutations(entity.id, onDeleted)
   const invalidRowIds = findInvalidRowIds(drafts)
   const props = parsePropDrafts(drafts)
-  const canSave = !isBusy && props !== null && !checkIsSameProps(props, entity.props)
+  const isChanged =
+    props !== null && (!checkIsSameProps(props, entity.props) || linkFields.isLinkChanged)
+  const canSave = !isBusy && isChanged
 
   function changeDraft(changed: PropDraft): void {
     setDrafts(drafts.map((draft) => (draft.rowId === changed.rowId ? changed : draft)))
@@ -42,18 +46,24 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
     setNextRowId(nextRowId + 1)
   }
 
-  function pickReference(id: string): void {
+  function pickEntity(id: string): void {
     const picking = drafts.find((draft) => draft.rowId === pickingRowId)
     if (picking) {
       changeDraft({ ...picking, text: id })
     }
+    linkFields.pickLink(id)
     setPickingRowId(null)
+  }
+
+  function closePicker(): void {
+    setPickingRowId(null)
+    linkFields.stopPickingLink()
   }
 
   function handleSubmit(event: FormEvent): void {
     event.preventDefault()
     if (canSave && props) {
-      save(props)
+      save({ props, links: linkFields.links })
     }
   }
 
@@ -67,7 +77,12 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
     <>
       <form onSubmit={handleSubmit}>
         <EntityHeader canSave={canSave} isBusy={isBusy} onDelete={handleDelete} />
-        <EntityStructure entity={entity} />
+        <EntityStructure
+          entity={entity}
+          fields={linkFields.fields}
+          onPick={linkFields.startPickingLink}
+          onRemove={linkFields.removeLinkAt}
+        />
         <ul className={cx('props')}>
           <li className={cx('head')}>
             <span>키</span>
@@ -91,8 +106,8 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
           </li>
         </ul>
       </form>
-      {pickingRowId !== null && (
-        <EntitySearchDialog onCancel={() => setPickingRowId(null)} onSelect={pickReference} />
+      {(pickingRowId !== null || linkFields.pickingLink) && (
+        <EntitySearchDialog onCancel={closePicker} onSelect={pickEntity} />
       )}
     </>
   )

@@ -26,7 +26,7 @@ function EntityPage(): ReactElement {
   return (
     <article>
       <EntityEditor
-        key={`${entity.id}-${JSON.stringify(entity.props)}`}
+        key={JSON.stringify(entity)}
         entity={entity}
         onDeleted={() => navigate({ to: '/' })}
       />

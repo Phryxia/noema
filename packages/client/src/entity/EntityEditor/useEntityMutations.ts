@@ -1,10 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { invalidateAllAcrossTabs } from '../../query/invalidateAcrossTabs'
+import type { EntityLinks } from '../../uim/entityTx'
 import type { UIMProps } from '../../uim/types'
-import { deleteEntity, replaceProps } from '../../uim/universal.service'
+import { deleteEntity, replaceEntity } from '../../uim/universal.service'
+
+interface EntityDraft {
+  props: UIMProps
+  links: EntityLinks
+}
 
 interface EntityMutations {
-  save: (props: UIMProps) => void
+  save: (draft: EntityDraft) => void
   remove: () => void
   isBusy: boolean
 }
@@ -12,7 +18,7 @@ interface EntityMutations {
 export function useEntityMutations(id: string, onDeleted: () => void): EntityMutations {
   const queryClient = useQueryClient()
   const { mutate: save, isPending: isSaving } = useMutation({
-    mutationFn: (props: UIMProps) => replaceProps(id, props),
+    mutationFn: ({ props, links }: EntityDraft) => replaceEntity(id, props, links),
     meta: { successMessage: '엔티티를 수정했습니다' },
     onSuccess: () => invalidateAllAcrossTabs(queryClient),
   })

@@ -9,7 +9,32 @@ import {
   setPropsIn,
 } from './universalTx'
 
-export async function replacePropsIn(
+export type EntityLinks = Partial<Record<'from' | 'to' | 'inlets' | 'outlets', string[]>>
+
+export async function replaceEntityIn(
+  transaction: IDBTransaction,
+  id: string,
+  props: UIMProps,
+  links: EntityLinks,
+): Promise<UniversalEntity> {
+  const entity = await replacePropsIn(transaction, id, props)
+  const linked = applyLinks(entity, links)
+  await awaitRequest(transaction.objectStore(UNIVERSAL_ENTITIES_STORE).put(linked))
+  return linked
+}
+
+function applyLinks(entity: UniversalEntity, links: EntityLinks): UniversalEntity {
+  if (entity.type === 'edge') {
+    return { ...entity, from: links.from?.[0] ?? entity.from, to: links.to?.[0] ?? entity.to }
+  }
+  return {
+    ...entity,
+    inlets: links.inlets ?? entity.inlets,
+    outlets: links.outlets ?? entity.outlets,
+  }
+}
+
+async function replacePropsIn(
   transaction: IDBTransaction,
   id: string,
   props: UIMProps,

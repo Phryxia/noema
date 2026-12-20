@@ -16,6 +16,7 @@ import { Route as RelationsRouteImport } from './routes/relations'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as DocumentDocumentIdRouteImport } from './routes/document.$documentId'
+import { Route as EntityIndexRouteImport } from './routes/entity.index'
 import { Route as EntityIdRouteImport } from './routes/entity.$id'
 import { Route as RecentDocumentsRouteImport } from './routes/recent.documents'
 import { Route as RecentSentencesRouteImport } from './routes/recent.sentences'
@@ -58,6 +59,11 @@ const ToolsRoute = ToolsRouteImport.update({
 const DocumentDocumentIdRoute = DocumentDocumentIdRouteImport.update({
   id: '/document/$documentId',
   path: '/document/$documentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntityIndexRoute = EntityIndexRouteImport.update({
+  id: '/entity/',
+  path: '/entity/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntityIdRoute = EntityIdRouteImport.update({
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/relation/new': typeof RelationNewRoute
   '/sentence/$sentenceId': typeof SentenceSentenceIdRoute
   '/word/$wordId': typeof WordWordIdRoute
+  '/entity/': typeof EntityIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/relation/new': typeof RelationNewRoute
   '/sentence/$sentenceId': typeof SentenceSentenceIdRoute
   '/word/$wordId': typeof WordWordIdRoute
+  '/entity': typeof EntityIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/relation/new': typeof RelationNewRoute
   '/sentence/$sentenceId': typeof SentenceSentenceIdRoute
   '/word/$wordId': typeof WordWordIdRoute
+  '/entity/': typeof EntityIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/relation/new'
     | '/sentence/$sentenceId'
     | '/word/$wordId'
+    | '/entity/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/relation/new'
     | '/sentence/$sentenceId'
     | '/word/$wordId'
+    | '/entity'
   id:
     | '__root__'
     | '/'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/relation/new'
     | '/sentence/$sentenceId'
     | '/word/$wordId'
+    | '/entity/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -223,6 +235,7 @@ export interface RootRouteChildren {
   RelationNewRoute: typeof RelationNewRoute
   SentenceSentenceIdRoute: typeof SentenceSentenceIdRoute
   WordWordIdRoute: typeof WordWordIdRoute
+  EntityIndexRoute: typeof EntityIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/document/$documentId'
       fullPath: '/document/$documentId'
       preLoaderRoute: typeof DocumentDocumentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entity/': {
+      id: '/entity/'
+      path: '/entity'
+      fullPath: '/entity/'
+      preLoaderRoute: typeof EntityIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entity/$id': {
@@ -351,6 +371,7 @@ const rootRouteChildren: RootRouteChildren = {
   RelationNewRoute: RelationNewRoute,
   SentenceSentenceIdRoute: SentenceSentenceIdRoute,
   WordWordIdRoute: WordWordIdRoute,
+  EntityIndexRoute: EntityIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

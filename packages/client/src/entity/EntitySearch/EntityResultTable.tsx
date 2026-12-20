@@ -2,28 +2,32 @@ import type { ReactElement } from 'react'
 import classnames from 'classnames/bind'
 import { HighlightedText } from '../../shared/HighlightedText'
 import type { UniversalEntity } from '../../uim/types'
+import { EntityLink } from '../EntityLink'
 import styles from './EntityResultTable.module.css'
 
 const cx = classnames.bind(styles)
 
+interface EntitySelection {
+  selectedId: string | null
+  onSelect: (id: string) => void
+}
+
 interface EntityResultTableProps {
   entries: UniversalEntity[]
   keyword: string
-  selectedId: string | null
-  onSelect: (id: string) => void
+  selection?: EntitySelection
 }
 
 export function EntityResultTable({
   entries,
   keyword,
-  selectedId,
-  onSelect,
+  selection,
 }: EntityResultTableProps): ReactElement {
   return (
-    <table className={cx('root')}>
+    <table className={cx('root', { selectable: !!selection })}>
       <thead>
         <tr>
-          <th className={cx('narrow')}>선택</th>
+          {selection && <th className={cx('narrow')}>선택</th>}
           <th className={cx('narrow')}>id</th>
           <th className={cx('narrow')}>종류</th>
           <th className={cx('value')}>값</th>
@@ -31,17 +35,21 @@ export function EntityResultTable({
       </thead>
       <tbody>
         {entries.map((entity) => (
-          <tr key={entity.id} onClick={() => onSelect(entity.id)}>
+          <tr key={entity.id} onClick={selection && ((): void => selection.onSelect(entity.id))}>
+            {selection && (
+              <td className={cx('narrow')}>
+                <input
+                  type="radio"
+                  name="entity-search-result"
+                  aria-label={entity.id}
+                  checked={entity.id === selection.selectedId}
+                  onChange={() => selection.onSelect(entity.id)}
+                />
+              </td>
+            )}
             <td className={cx('narrow')}>
-              <input
-                type="radio"
-                name="entity-search-result"
-                aria-label={entity.id}
-                checked={entity.id === selectedId}
-                onChange={() => onSelect(entity.id)}
-              />
+              {selection ? entity.id : <EntityLink id={entity.id} />}
             </td>
-            <td className={cx('narrow')}>{entity.id}</td>
             <td className={cx('narrow')}>{entity.type}</td>
             <td className={cx('value')}>
               <HighlightedText text={summarize(entity, keyword)} keyword={keyword} />

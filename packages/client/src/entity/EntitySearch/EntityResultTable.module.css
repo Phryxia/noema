@@ -1,10 +1,6 @@
 .root {
   font-family: var(--font-mono);
 
-  tbody tr {
-    cursor: pointer;
-  }
-
   th,
   td {
     overflow: hidden;
@@ -23,4 +19,8 @@
   input[type='radio'] {
     margin: 0;
   }
+}
+
+.selectable tbody tr {
+  cursor: pointer;
 }

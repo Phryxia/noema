@@ -34,6 +34,9 @@ function RootLayout(): ReactElement {
                   <Link to="/tools">도구</Link>
                 </li>
                 <li>
+                  <Link to="/entity">객체</Link>
+                </li>
+                <li>
                   <Link to="/settings">설정</Link>
                 </li>
               </ul>

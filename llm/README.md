@@ -36,7 +36,7 @@
 | `/tools`, 순서화, 다국어 매핑, 가변행렬 | [도구](./기능/도구.md) | `tools/` |
 | 쌍방관계, 역관계, 관계 짓기 역방향 자동 생성, `?tab=bi-relation` | [쌍방관계](./기능/쌍방관계.md) | `biRelation/`, `tools/biRelation/` |
 | 범용 관심사 관리(UIM), 관심사, 가르치기, `UniversalNode`·`UniversalEdge`, `/uim/*` | [범용-관심사-관리](./기능/범용-관심사-관리.md) | `uim/` |
-| `/entity/$id`, 개체의 속성 직접 편집·삭제, 엔티티 검색 모달 | [엔티티](./기능/엔티티.md) | `entity/` |
+| `/entity/$id`, 개체의 속성 직접 편집·삭제, 엔티티 검색 모달, `/entity` 객체 검색 페이지 | [엔티티](./기능/엔티티.md) | `entity/` |
 | `/settings`, 내보내기·가져오기, 백업 형식 | [설정-백업](./기능/설정-백업.md) | `backup/` |
 | 헤더·nav, 라우트 목록, 토스트, PWA·SW, gh-page 배포 | [앱-셸](./기능/앱-셸.md) | `routes/__root.tsx`, `toast/`, `main.tsx` |
 | 탭 간 동기화, `BroadcastChannel`, `invalidateAcrossTabs`, `changedConcern`, 다른 탭 변경 토스트 | [탭-동기화](./기능/탭-동기화.md) | `query/` |

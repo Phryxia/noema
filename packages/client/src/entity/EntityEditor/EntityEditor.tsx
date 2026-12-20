@@ -87,19 +87,17 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
           </li>
         </ul>
         <div className={cx('actions')}>
-          <div role="group" className={cx('commit')}>
-            <button type="submit" disabled={!canSave}>
-              수정하기
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={isBusy}
-              onClick={handleDelete}
-            >
-              삭제
-            </button>
-          </div>
+          <button
+            type="button"
+            className={cx('delete')}
+            disabled={isBusy}
+            onClick={handleDelete}
+          >
+            삭제
+          </button>
+          <button type="submit" disabled={!canSave}>
+            수정하기
+          </button>
         </div>
       </form>
       {pickingRowId !== null && (

@@ -7,12 +7,14 @@ import styles from './WordSuggestion.module.css'
 const cx = classnames.bind(styles)
 
 interface WordSuggestionLabelProps {
+  wordId: string
   word: string
   inverseWords?: string[]
   onSelect?: (word: string) => void
 }
 
 export function WordSuggestionLabel({
+  wordId,
   word,
   inverseWords,
   onSelect,
@@ -27,7 +29,7 @@ export function WordSuggestionLabel({
   }
 
   return (
-    <Link to="/word/$word" params={{ word }}>
+    <Link to="/word/$word" params={{ word: wordId }}>
       {label}
     </Link>
   )

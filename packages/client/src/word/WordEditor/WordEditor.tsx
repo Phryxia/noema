@@ -16,17 +16,11 @@ import type { WordNode } from '../types'
 
 interface WordEditorProps {
   node: WordNode
-  word: string
-  onRenamed: (newValue: string) => void
+  onMoved: (nodeId: string) => void
   onDeleted: () => void
 }
 
-export function WordEditor({
-  node,
-  word,
-  onRenamed,
-  onDeleted,
-}: WordEditorProps): ReactElement {
+export function WordEditor({ node, onMoved, onDeleted }: WordEditorProps): ReactElement {
   const {
     rootRef,
     suggestionRef,
@@ -41,9 +35,9 @@ export function WordEditor({
   const { draft, setDraft, canSave, save, remove } = useWriterForm({
     isEditable: true,
     isEditing: true,
-    initialDraft: { value: word },
+    initialDraft: { value: node.value },
     confirmSave: () => confirmRelationImpact({ type: 'word', id: node.nodeId }),
-    saveDraft: (draft) => submitWord(node.nodeId, draft.value, onRenamed),
+    saveDraft: (draft) => submitWord(node.nodeId, draft.value, onMoved),
     saveSuccessMessage: '단어를 수정했습니다',
     deleteItem,
     deleteSuccessMessage: '단어를 삭제했습니다',
@@ -92,7 +86,7 @@ export function WordEditor({
         <WriterActions
           isEditing
           canSave={canSave}
-          onDelete={() => requestDelete({ nodeId: node.nodeId, value: word })}
+          onDelete={() => requestDelete({ nodeId: node.nodeId, value: node.value })}
         />
       </form>
       {pendingWord && (
@@ -109,13 +103,9 @@ export function WordEditor({
 async function submitWord(
   nodeId: string,
   value: string,
-  onRenamed: (newValue: string) => void,
+  onMoved: (nodeId: string) => void,
 ): Promise<void> {
   const result = await updateWord(nodeId, value)
-  if (result.type === 'renamed' || result.type === 'merged') {
-    onRenamed(value)
-    return
-  }
   if (result.type !== 'merge-required') {
     return
   }
@@ -123,7 +113,7 @@ async function submitWord(
     return
   }
   const merged = await updateWord(nodeId, value, true)
-  if (merged.type === 'renamed' || merged.type === 'merged') {
-    onRenamed(value)
+  if (merged.type === 'merged') {
+    onMoved(merged.nodeId)
   }
 }

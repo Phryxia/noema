@@ -1,5 +1,6 @@
 export interface WordNode {
   nodeId: string
+  value: string
   trieNodeId: string | null
   createdAt: Date
   modifiedAt?: Date

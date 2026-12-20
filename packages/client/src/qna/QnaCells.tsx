@@ -58,7 +58,7 @@ export function WordLink({ word, keyword }: WordLinkProps): ReactElement {
     return <>(삭제됨)</>
   }
   return (
-    <Link to="/word/$word" params={{ word: word.value }}>
+    <Link to="/word/$word" params={{ word: word.wordId }}>
       <HighlightedText text={word.value} keyword={keyword} />
     </Link>
   )

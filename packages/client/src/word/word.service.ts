@@ -5,7 +5,11 @@ import { listRecentSlotsIn, rewriteRecentSlotsIn } from '../uim/recent/recentQue
 import { runWriteTransaction } from '../uim/runWriteTransaction'
 import { readUniversalWordIn } from '../uim/word/readWordTx'
 import { listWordsByPrefixIn } from '../uim/word/trieWalkTx'
-import { deleteUniversalWordIn, findUniversalWordIdIn } from '../uim/word/universalWordTx'
+import {
+  deleteUniversalWordIn,
+  findUniversalWordIdIn,
+  restoreUniversalWordValueIn,
+} from '../uim/word/universalWordTx'
 import { WordStoreNames } from './consts'
 import type { Lexis, RecentWord, WordNode } from './types'
 import type { AddedWord } from './wordTx'
@@ -44,16 +48,25 @@ export async function getWordNodeId(word: string): Promise<string | null> {
   return findUniversalWordIdIn(db.transaction(WordStoreNames), word)
 }
 
-export async function getWordNode(word: string): Promise<WordNode | null> {
+export async function getWordNode(wordId: string): Promise<WordNode | null> {
   const db = await openNoemaDB()
   const transaction = db.transaction(WordStoreNames)
-  const wordId = await findUniversalWordIdIn(transaction, word)
-  const found = wordId === null ? null : await readUniversalWordIn(transaction, wordId)
-  if (!found) {
+  const found = await readUniversalWordIn(transaction, wordId)
+  const value = found ? await restoreUniversalWordValueIn(transaction, wordId) : null
+  if (!found || value === null) {
     return null
   }
   const { id, ...rest } = found
-  return { nodeId: id, ...rest }
+  return { nodeId: id, value, ...rest }
+}
+
+export async function findWordRedirectId(wordOrId: string): Promise<string | null> {
+  const db = await openNoemaDB()
+  const transaction = db.transaction(WordStoreNames)
+  if (await readUniversalWordIn(transaction, wordOrId)) {
+    return null
+  }
+  return findUniversalWordIdIn(transaction, wordOrId)
 }
 
 export async function getWordsByPrefix(prefix: string, n: number): Promise<Lexis[]> {

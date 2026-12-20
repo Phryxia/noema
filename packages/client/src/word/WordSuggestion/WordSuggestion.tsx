@@ -116,6 +116,7 @@ export function WordSuggestion({
           {lexes?.map((lexis) => (
             <li key={lexis.nodeId} className={cx('item')}>
               <WordSuggestionLabel
+                wordId={lexis.nodeId}
                 word={lexis.value}
                 inverseWords={inverseWordMap?.get(lexis.nodeId)}
                 onSelect={onSelect}

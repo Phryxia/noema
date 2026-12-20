@@ -22,7 +22,7 @@ export function RecentWords(): ReactElement {
       <ul className={cx('list')}>
         {recentWords?.map((word) => (
           <li key={word.nodeId}>
-            <Link to="/word/$word" params={{ word: word.value }}>
+            <Link to="/word/$word" params={{ word: word.nodeId }}>
               {word.value}
             </Link>
           </li>

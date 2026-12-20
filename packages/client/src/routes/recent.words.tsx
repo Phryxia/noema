@@ -30,7 +30,7 @@ function WordTable({ entries }: { entries: RecentEntry[] }): ReactElement {
 
 function WordEntryLink({ entry, children }: EntryLinkProps): ReactElement {
   return (
-    <Link to="/word/$word" params={{ word: entry.value }}>
+    <Link to="/word/$word" params={{ word: entry.id }}>
       {children}
     </Link>
   )

@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { WORD_NODE_QUERY_KEY } from '../word/consts'
-import { getWordNode } from '../word/word.service'
+import { findWordRedirectId, getWordNode } from '../word/word.service'
 import { WordEditor } from '../word/WordEditor/WordEditor'
 import { WordRelations } from '../word/WordRelations/WordRelations'
 import { MetaFields } from '../meta/MetaFields/MetaFields'
@@ -10,26 +10,32 @@ import { WordSentences } from '../s2w/WordSentences/WordSentences'
 import { WordTags } from '../tag/WordTags/WordTags'
 
 export const Route = createFileRoute('/word/$word')({
+  beforeLoad: async ({ params }) => {
+    const wordId = await findWordRedirectId(params.word)
+    if (wordId) {
+      throw redirect({ to: '/word/$word', params: { word: wordId }, replace: true })
+    }
+  },
   component: WordPage,
 })
 
 function WordPage(): ReactElement {
-  const { word } = Route.useParams()
+  const { word: wordId } = Route.useParams()
   const navigate = useNavigate()
   const { data: node, isPending } = useQuery({
-    queryKey: [WORD_NODE_QUERY_KEY, word],
-    queryFn: () => getWordNode(word),
+    queryKey: [WORD_NODE_QUERY_KEY, wordId],
+    queryFn: () => getWordNode(wordId),
   })
 
   if (isPending) {
     return <article aria-busy="true" />
   }
   if (!node) {
-    return <article>존재하지 않는 단어: {word}</article>
+    return <article>존재하지 않는 단어: {wordId}</article>
   }
   return (
     <article>
-      <h2>{word}</h2>
+      <h2>{node.value}</h2>
       <MetaFields
         fields={[
           { label: 'nodeId', value: node.nodeId },
@@ -41,11 +47,12 @@ function WordPage(): ReactElement {
       <WordEditor
         key={node.nodeId}
         node={node}
-        word={word}
-        onRenamed={(newValue) => navigate({ to: '/word/$word', params: { word: newValue } })}
+        onMoved={(nodeId) =>
+          navigate({ to: '/word/$word', params: { word: nodeId }, replace: true })
+        }
         onDeleted={() => navigate({ to: '/' })}
       />
-      <WordRelations key={word} word={word} />
+      <WordRelations key={node.value} word={node.value} />
       <WordSentences key={`sentences-${node.nodeId}`} wordId={node.nodeId} />
       <WordTags key={`tags-${node.nodeId}`} wordId={node.nodeId} />
     </article>

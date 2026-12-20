@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { D2sRelationPage } from '../d2s/D2sRelationPage/D2sRelationPage'
 import { RELATION_QUERY_KEY } from '../relation/consts'
 import { deleteRelation } from '../relation/deleteRelation'
+import { listRelationEntityFields } from '../relation/listRelationEntityFields'
 import { loadRelationSnapshot } from '../relation/loadRelationSnapshot'
 import type { WordRelationSnapshot } from '../relation/loadRelationSnapshot'
 import { RelationPage } from '../relation/RelationPage/RelationPage'
@@ -70,7 +71,7 @@ function RelationEditor({ snapshot }: RelationEditorProps): ReactElement {
       title="관계"
       editor={editor}
       meta={[
-        { label: 'relationId', value: relation.relationId, isEntityId: true },
+        ...listRelationEntityFields(relation),
         { label: 'createdAt', value: relation.createdAt },
         { label: 'modifiedAt', value: relation.modifiedAt },
       ]}

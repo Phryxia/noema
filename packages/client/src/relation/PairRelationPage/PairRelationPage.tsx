@@ -2,7 +2,8 @@ import type { ReactElement, ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { deleteRelation } from '../deleteRelation'
-import type { RelationBase } from '../types'
+import { listRelationEntityFields } from '../listRelationEntityFields'
+import type { Relation } from '../types'
 import { invalidateRelationQueries } from '../utils'
 import { MetaFields } from '../../meta/MetaFields/MetaFields'
 
@@ -12,7 +13,7 @@ export interface PairRelationRow {
 }
 
 interface PairRelationPageProps {
-  relation: RelationBase
+  relation: Relation
   rows: PairRelationRow[]
 }
 
@@ -34,7 +35,7 @@ export function PairRelationPage({ relation, rows }: PairRelationPageProps): Rea
       <h2>관계</h2>
       <MetaFields
         fields={[
-          { label: 'relationId', value: relation.relationId, isEntityId: true },
+          ...listRelationEntityFields(relation),
           { label: 'createdAt', value: relation.createdAt },
           { label: 'modifiedAt', value: relation.modifiedAt },
         ]}

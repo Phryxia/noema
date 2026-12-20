@@ -68,7 +68,7 @@ export default defineConfig({
     },
     port: Number(process.env.CLIENT_PORT),
     fs: {
-      allow: ['..'],
+      allow: ['../..'],
     },
   },
   preview: {

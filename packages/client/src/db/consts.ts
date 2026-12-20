@@ -1,6 +1,7 @@
 export const DB_NAME = 'noema'
-export const DB_VERSION = 22
+export const DB_VERSION = 23
 export const UNIVERSAL_FLIP_VERSION = 22
+export const LEGACY_PATH_REWRITE_VERSION = 23
 export const QUESTION_REMOVAL_VERSION = 11
 export const DOCUMENT_TITLE_VERSION = 12
 export const RECENT_TITLE_SENTENCES_VERSION = 14

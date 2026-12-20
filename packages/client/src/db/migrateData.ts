@@ -1,5 +1,6 @@
 import {
   DOCUMENT_TITLE_VERSION,
+  LEGACY_PATH_REWRITE_VERSION,
   RECENT_TITLE_SENTENCES_VERSION,
   RETIRED_RELATION_REMOVAL_VERSION,
   UNIVERSAL_FLIP_VERSION,
@@ -11,14 +12,24 @@ import { migrateDocumentTitles } from './documentTitle/migrateDocumentTitles'
 import { migrateRetiredRelations } from './retiredRelation/migrateRetiredRelations'
 import { convertLegacyDataIn } from '../uim/legacy/convertLegacyTx'
 import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
+import { rewriteLegacyPathsIn } from '../uim/legacy/rewriteLegacyPathsTx'
 
 export async function migrateData(
   transaction: IDBTransaction,
   oldVersion: number,
 ): Promise<void> {
-  if (oldVersion >= UNIVERSAL_FLIP_VERSION) {
-    return
+  if (oldVersion < UNIVERSAL_FLIP_VERSION) {
+    await convertToUniversal(transaction, oldVersion)
   }
+  if (oldVersion < LEGACY_PATH_REWRITE_VERSION) {
+    await rewriteLegacyPathsIn(transaction)
+  }
+}
+
+async function convertToUniversal(
+  transaction: IDBTransaction,
+  oldVersion: number,
+): Promise<void> {
   if (oldVersion < RETIRED_RELATION_REMOVAL_VERSION) {
     await migrateLegacyStores(transaction, oldVersion)
   }

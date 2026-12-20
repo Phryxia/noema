@@ -1,0 +1,26 @@
+.root {
+  font-family: var(--font-mono);
+
+  tbody tr {
+    cursor: pointer;
+  }
+
+  th,
+  td {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .narrow {
+    width: 1%;
+  }
+
+  .value {
+    max-width: 0;
+  }
+
+  input[type='radio'] {
+    margin: 0;
+  }
+}

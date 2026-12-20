@@ -50,7 +50,7 @@ function DocumentPage(): ReactElement {
       <h2>문서</h2>
       <MetaFields
         fields={[
-          { label: 'documentId', value: target.documentId },
+          { label: 'documentId', value: target.documentId, isEntityId: true },
           { label: 'createdAt', value: target.createdAt },
           { label: 'modifiedAt', value: target.modifiedAt },
         ]}

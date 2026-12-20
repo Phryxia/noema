@@ -44,7 +44,7 @@ function SentencePage(): ReactElement {
       <h2>문장</h2>
       <MetaFields
         fields={[
-          { label: 'sentenceId', value: sentence.sentenceId },
+          { label: 'sentenceId', value: sentence.sentenceId, isEntityId: true },
           { label: 'createdAt', value: sentence.createdAt },
           { label: 'modifiedAt', value: sentence.modifiedAt },
         ]}

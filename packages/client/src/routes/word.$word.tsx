@@ -38,8 +38,8 @@ function WordPage(): ReactElement {
       <h2>{node.value}</h2>
       <MetaFields
         fields={[
-          { label: 'nodeId', value: node.nodeId },
-          { label: 'trieNodeId', value: node.trieNodeId ?? undefined },
+          { label: 'nodeId', value: node.nodeId, isEntityId: true },
+          { label: 'trieNodeId', value: node.trieNodeId ?? undefined, isEntityId: true },
           { label: 'createdAt', value: node.createdAt },
           { label: 'modifiedAt', value: node.modifiedAt },
         ]}

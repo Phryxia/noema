@@ -1,0 +1,41 @@
+.props {
+  font-family: var(--font-mono);
+
+  td {
+    vertical-align: top;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    margin: 0;
+  }
+
+  button {
+    white-space: nowrap;
+  }
+
+  .key {
+    width: 25%;
+  }
+
+  .type {
+    width: 9rem;
+  }
+
+  .action {
+    width: 1%;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  button[type] {
+    width: auto;
+    margin: 0;
+  }
+}

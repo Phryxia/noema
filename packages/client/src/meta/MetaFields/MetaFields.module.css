@@ -6,4 +6,16 @@
   .field input {
     font-family: var(--font-mono);
   }
+
+  .link {
+    display: block;
+    height: calc(
+      1rem * var(--pico-line-height) + var(--pico-form-element-spacing-vertical) * 2 +
+        var(--pico-border-width) * 2
+    );
+    margin-top: calc(var(--pico-spacing) * 0.25);
+    margin-bottom: var(--pico-spacing);
+    padding: var(--pico-form-element-spacing-vertical) 0;
+    font-family: var(--font-mono);
+  }
 }

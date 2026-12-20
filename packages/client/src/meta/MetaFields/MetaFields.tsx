@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import classnames from 'classnames/bind'
+import { EntityLink } from '../../entity/EntityLink'
 import styles from './MetaFields.module.css'
 
 const cx = classnames.bind(styles)
@@ -14,6 +15,7 @@ export type MetaValue = string | number | Date | undefined
 export interface MetaField {
   label: string
   value: MetaValue
+  isEntityId?: boolean
 }
 
 interface MetaFieldsProps {
@@ -23,10 +25,16 @@ interface MetaFieldsProps {
 export function MetaFields({ fields }: MetaFieldsProps): ReactElement {
   return (
     <form className={cx('root')}>
-      {fields.map(({ label, value }) => (
+      {fields.map(({ label, value, isEntityId }) => (
         <label key={label} className={cx('field')}>
           {label}
-          <input type="text" value={formatMetaValue(value)} readOnly />
+          {isEntityId && typeof value === 'string' ? (
+            <span className={cx('link')}>
+              <EntityLink id={value} />
+            </span>
+          ) : (
+            <input type="text" value={formatMetaValue(value)} readOnly />
+          )}
         </label>
       ))}
     </form>

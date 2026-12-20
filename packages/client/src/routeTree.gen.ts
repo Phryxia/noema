@@ -16,6 +16,7 @@ import { Route as RelationsRouteImport } from './routes/relations'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as DocumentDocumentIdRouteImport } from './routes/document.$documentId'
+import { Route as EntityIdRouteImport } from './routes/entity.$id'
 import { Route as RecentDocumentsRouteImport } from './routes/recent.documents'
 import { Route as RecentSentencesRouteImport } from './routes/recent.sentences'
 import { Route as RecentWordsRouteImport } from './routes/recent.words'
@@ -57,6 +58,11 @@ const ToolsRoute = ToolsRouteImport.update({
 const DocumentDocumentIdRoute = DocumentDocumentIdRouteImport.update({
   id: '/document/$documentId',
   path: '/document/$documentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntityIdRoute = EntityIdRouteImport.update({
+  id: '/entity/$id',
+  path: '/entity/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecentDocumentsRoute = RecentDocumentsRouteImport.update({
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/tools': typeof ToolsRoute
   '/document/$documentId': typeof DocumentDocumentIdRoute
+  '/entity/$id': typeof EntityIdRoute
   '/recent/documents': typeof RecentDocumentsRoute
   '/recent/sentences': typeof RecentSentencesRoute
   '/recent/words': typeof RecentWordsRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/tools': typeof ToolsRoute
   '/document/$documentId': typeof DocumentDocumentIdRoute
+  '/entity/$id': typeof EntityIdRoute
   '/recent/documents': typeof RecentDocumentsRoute
   '/recent/sentences': typeof RecentSentencesRoute
   '/recent/words': typeof RecentWordsRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/tools': typeof ToolsRoute
   '/document/$documentId': typeof DocumentDocumentIdRoute
+  '/entity/$id': typeof EntityIdRoute
   '/recent/documents': typeof RecentDocumentsRoute
   '/recent/sentences': typeof RecentSentencesRoute
   '/recent/words': typeof RecentWordsRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/tools'
     | '/document/$documentId'
+    | '/entity/$id'
     | '/recent/documents'
     | '/recent/sentences'
     | '/recent/words'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/tools'
     | '/document/$documentId'
+    | '/entity/$id'
     | '/recent/documents'
     | '/recent/sentences'
     | '/recent/words'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/tools'
     | '/document/$documentId'
+    | '/entity/$id'
     | '/recent/documents'
     | '/recent/sentences'
     | '/recent/words'
@@ -203,6 +215,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   ToolsRoute: typeof ToolsRoute
   DocumentDocumentIdRoute: typeof DocumentDocumentIdRoute
+  EntityIdRoute: typeof EntityIdRoute
   RecentDocumentsRoute: typeof RecentDocumentsRoute
   RecentSentencesRoute: typeof RecentSentencesRoute
   RecentWordsRoute: typeof RecentWordsRoute
@@ -261,6 +274,13 @@ declare module '@tanstack/react-router' {
       path: '/document/$documentId'
       fullPath: '/document/$documentId'
       preLoaderRoute: typeof DocumentDocumentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entity/$id': {
+      id: '/entity/$id'
+      path: '/entity/$id'
+      fullPath: '/entity/$id'
+      preLoaderRoute: typeof EntityIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recent/documents': {
@@ -323,6 +343,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   ToolsRoute: ToolsRoute,
   DocumentDocumentIdRoute: DocumentDocumentIdRoute,
+  EntityIdRoute: EntityIdRoute,
   RecentDocumentsRoute: RecentDocumentsRoute,
   RecentSentencesRoute: RecentSentencesRoute,
   RecentWordsRoute: RecentWordsRoute,

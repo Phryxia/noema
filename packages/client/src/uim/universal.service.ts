@@ -1,5 +1,6 @@
 import { UNIVERSAL_ENTITIES_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
+import { deleteEntityIn, replacePropsIn, searchEntitiesIn } from './entityTx'
 import { runWriteTransaction } from './runWriteTransaction'
 import type {
   NewUniversalEdge,
@@ -32,6 +33,24 @@ export async function getEntities(ids: string[]): Promise<(UniversalEntity | nul
   const transaction = db.transaction(UNIVERSAL_ENTITIES_STORE)
   const entities = await Promise.all(ids.map((id) => getEntityIn(transaction, id)))
   return entities.map((entity) => entity ?? null)
+}
+
+export async function getEntityType(id: string): Promise<UniversalEntity['type'] | null> {
+  const entity = await getEntity(id)
+  return entity?.type ?? null
+}
+
+export async function searchEntities(keyword: string): Promise<UniversalEntity[]> {
+  const db = await openNoemaDB()
+  return searchEntitiesIn(db.transaction(UNIVERSAL_ENTITIES_STORE), keyword)
+}
+
+export function replaceProps(id: string, props: UIMProps): Promise<UniversalEntity> {
+  return writeEntities((transaction) => replacePropsIn(transaction, id, props))
+}
+
+export function deleteEntity(id: string): Promise<void> {
+  return writeEntities((transaction) => deleteEntityIn(transaction, id))
 }
 
 export function createNode(props: UIMProps): Promise<UniversalNode> {

@@ -1,8 +1,9 @@
 import { openNoemaDB } from '../../db/openNoemaDB'
 import { recordCreation, recordDeletion } from '../../statistic/statistic.service'
-import { submitTags, TagStoreNames } from '../../tag/submitTags'
+import { submitTags } from '../../tag/submitTags'
 import type { TagEntry, TagResult } from '../../tag/types'
 import { addUniversalDocumentIn, saveDocumentTitleIn } from '../../uim/document/documentTx'
+import { runWriteTransaction } from '../../uim/runWriteTransaction'
 import { updateTextNodeIn } from '../../uim/text/textNodeTx'
 import { checkIsBodyChanged } from '../../writer/checkIsBodyChanged'
 import { DocumentStoreNames } from '../document.service'
@@ -22,8 +23,6 @@ interface DocumentCounts {
   deletedRelations: number
 }
 
-const DocumentWriteStoreNames = Array.from(new Set(DocumentStoreNames.concat(TagStoreNames)))
-
 export async function submitDocument(
   document: Document | undefined,
   initialTitle: string,
@@ -36,17 +35,11 @@ export async function submitDocument(
     createdRelations: 0,
     deletedRelations: 0,
   }
-  const results = await submitTags(
-    DocumentWriteStoreNames,
-    tags,
-    draft.tags,
-    async (transaction) => ({
-      type: 'document',
-      id: await saveDocumentIn(transaction, document, initialTitle, draft, counts),
-    }),
+  const documentId = await runWriteTransaction(DocumentStoreNames, (transaction) =>
+    saveDocumentIn(transaction, document, initialTitle, draft, counts),
   )
   await recordDocumentCounts(counts)
-  return results
+  return submitTags({ type: 'document', id: documentId }, tags, draft.tags)
 }
 
 async function saveDocumentIn(

@@ -1,9 +1,10 @@
 import { openNoemaDB } from '../../db/openNoemaDB'
 import { recordCreation } from '../../statistic/statistic.service'
-import { submitTags, TagStoreNames } from '../../tag/submitTags'
+import { submitTags } from '../../tag/submitTags'
 import type { TagEntry, TagResult } from '../../tag/types'
 import { RecentSentenceQueue } from '../../uim/recent/consts'
 import { rewriteRecentSlotsIn } from '../../uim/recent/recentQueueTx'
+import { runWriteTransaction } from '../../uim/runWriteTransaction'
 import { updateTextNodeIn } from '../../uim/text/textNodeTx'
 import { checkIsBodyChanged } from '../../writer/checkIsBodyChanged'
 import { addSentences, SentenceStoreNames } from '../sentenceTx'
@@ -15,26 +16,18 @@ export interface SentenceDraft {
   tags: string[]
 }
 
-const SentenceWriteStoreNames = Array.from(new Set(SentenceStoreNames.concat(TagStoreNames)))
-
 export async function submitSentence(
   sentence: Sentence | undefined,
   tags: TagEntry[],
   draft: SentenceDraft,
 ): Promise<TagResult[]> {
-  const results = await submitTags(
-    SentenceWriteStoreNames,
-    tags,
-    draft.tags,
-    async (transaction) => ({
-      type: 'sentence',
-      id: await saveSentenceIn(transaction, sentence, draft),
-    }),
+  const sentenceId = await runWriteTransaction(SentenceStoreNames, (transaction) =>
+    saveSentenceIn(transaction, sentence, draft),
   )
   if (!sentence) {
     recordCreation(await openNoemaDB(), 'sentenceCount')
   }
-  return results
+  return submitTags({ type: 'sentence', id: sentenceId }, tags, draft.tags)
 }
 
 async function saveSentenceIn(

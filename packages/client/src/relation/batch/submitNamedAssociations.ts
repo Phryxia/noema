@@ -41,24 +41,40 @@ interface SubmittedChunk {
 }
 
 async function submitChunk(chunk: ResolvedWord[][]): Promise<SubmittedChunk> {
-  const counts = createWriteCounts()
   try {
-    const chunkEntries = await runWriteTransaction(
-      RelationWriteStoreNames,
-      async (transaction) => {
-        const written: BatchResultEntry[] = []
-        for (const tuple of chunk) {
-          written.push(await submitNamedAssociationIn(transaction, tuple, counts))
-        }
-        return written
-      },
-    )
-    return { chunkEntries, relationCount: counts.relations }
-  } catch (error) {
-    const outcome = { kind: 'failure' as const, reason: getErrorMessage(error) }
-    return {
-      chunkEntries: chunk.map((tuple) => createBatchEntry(tuple, null, outcome)),
-      relationCount: 0,
+    return await submitTuples(chunk)
+  } catch {
+    return submitOneByOne(chunk)
+  }
+}
+
+async function submitOneByOne(chunk: ResolvedWord[][]): Promise<SubmittedChunk> {
+  const chunkEntries: BatchResultEntry[] = []
+  let relationCount = 0
+  for (const tuple of chunk) {
+    try {
+      const submitted = await submitTuples([tuple])
+      relationCount += submitted.relationCount
+      chunkEntries.push(submitted.chunkEntries[0])
+    } catch (error) {
+      const outcome = { kind: 'failure' as const, reason: getErrorMessage(error) }
+      chunkEntries.push(createBatchEntry(tuple, null, outcome))
     }
   }
+  return { chunkEntries, relationCount }
+}
+
+async function submitTuples(tuples: ResolvedWord[][]): Promise<SubmittedChunk> {
+  const counts = createWriteCounts()
+  const chunkEntries = await runWriteTransaction(
+    RelationWriteStoreNames,
+    async (transaction) => {
+      const written: BatchResultEntry[] = []
+      for (const tuple of tuples) {
+        written.push(await submitNamedAssociationIn(transaction, tuple, counts))
+      }
+      return written
+    },
+  )
+  return { chunkEntries, relationCount: counts.relations }
 }

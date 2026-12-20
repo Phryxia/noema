@@ -38,7 +38,7 @@ export function PropValueField({
         {text && <EntityLink id={text} />}
         <button
           type="button"
-          className="secondary"
+          className={cx('pick')}
           aria-label="엔티티 검색"
           onClick={onPickReference}
         >

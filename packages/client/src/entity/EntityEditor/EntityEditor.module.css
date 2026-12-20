@@ -1,41 +1,27 @@
-.props {
-  font-family: var(--font-mono);
-
-  td {
-    vertical-align: top;
-  }
-
-  input,
-  select,
-  textarea,
-  button {
-    margin: 0;
-  }
-
-  button {
-    white-space: nowrap;
-  }
-
-  .key {
-    width: 25%;
-  }
-
-  .type {
-    width: 9rem;
-  }
-
-  .action {
-    width: 1%;
-  }
+:global(.pico) .props {
+  margin: 0;
+  padding: 0;
 }
 
-.actions {
+:global(.pico) .actions {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 0.5rem;
 
   button[type] {
     width: auto;
     margin: 0;
+    white-space: nowrap;
+  }
+
+  .commit {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+
+    button[type] {
+      flex: 0 0 6rem;
+      min-width: 0;
+    }
   }
 }

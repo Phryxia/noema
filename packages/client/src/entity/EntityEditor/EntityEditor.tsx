@@ -64,38 +64,35 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
   return (
     <>
       <form onSubmit={handleSubmit}>
-        <table className={cx('props')}>
-          <thead>
-            <tr>
-              <th className={cx('key')}>키</th>
-              <th className={cx('type')}>타입</th>
-              <th>값</th>
-              <th className={cx('action')} />
-            </tr>
-          </thead>
-          <tbody>
-            {drafts.map((draft) => (
-              <PropRow
-                key={draft.rowId}
-                draft={draft}
-                isInvalid={invalidRowIds.has(draft.rowId)}
-                onChange={changeDraft}
-                onRemove={() => setDrafts(drafts.filter(({ rowId }) => rowId !== draft.rowId))}
-                onPickReference={() => setPickingRowId(draft.rowId)}
-              />
-            ))}
-          </tbody>
-        </table>
+        <ul className={cx('props')}>
+          {drafts.map((draft) => (
+            <PropRow
+              key={draft.rowId}
+              draft={draft}
+              isInvalid={invalidRowIds.has(draft.rowId)}
+              onChange={changeDraft}
+              onRemove={() => setDrafts(drafts.filter(({ rowId }) => rowId !== draft.rowId))}
+              onPickReference={() => setPickingRowId(draft.rowId)}
+            />
+          ))}
+        </ul>
         <div className={cx('actions')}>
           <button type="button" className="secondary" onClick={addDraft}>
             속성 추가
           </button>
-          <button type="submit" disabled={!canSave}>
-            수정하기
-          </button>
-          <button type="button" className="contrast" disabled={isBusy} onClick={handleDelete}>
-            삭제
-          </button>
+          <div role="group" className={cx('commit')}>
+            <button type="submit" disabled={!canSave}>
+              수정하기
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={isBusy}
+              onClick={handleDelete}
+            >
+              삭제
+            </button>
+          </div>
         </div>
       </form>
       {pickingRowId !== null && (

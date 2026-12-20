@@ -1,12 +1,73 @@
-.reference {
+:global(.pico) .root {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
+  min-width: 0;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
   font-family: var(--font-mono);
 
+  input,
+  select,
+  textarea,
   button {
-    width: auto;
     margin: 0;
-    padding: 0.25rem 0.5rem;
+  }
+
+  .key {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .type {
+    flex: 0 0 8.5rem;
+  }
+
+  .value {
+    flex: 2 1 0;
+    min-width: 0;
+  }
+
+  .remove {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .reference {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    height: calc(
+      1rem * var(--pico-line-height) + var(--pico-form-element-spacing-vertical) * 2 +
+        var(--pico-border-width) * 2
+    );
+    padding: 0 var(--pico-form-element-spacing-horizontal);
+    border: var(--pico-border-width) solid var(--pico-form-element-border-color);
+    border-radius: var(--pico-border-radius);
+    background-color: var(--pico-form-element-background-color);
+
+    &[aria-invalid='true'] {
+      border-color: var(--pico-form-element-invalid-border-color);
+    }
+  }
+
+  .pick {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0.125rem 0.25rem;
+    border: none;
+    background: none;
+    box-shadow: none;
+    font-size: 0.875rem;
+    line-height: 1;
+    opacity: 0.55;
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
   }
 }

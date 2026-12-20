@@ -1,18 +1,35 @@
 :global(.pico) .props {
-  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem minmax(0, 2fr) auto;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
   padding: 0;
+
+  > li {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .head {
+    padding: 0 0.125rem;
+    color: var(--pico-muted-color);
+    font-size: 0.875rem;
+  }
+
+  .add button[type] {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+  }
 }
 
 :global(.pico) .actions {
   display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-
-  button[type] {
-    width: auto;
-    margin: 0;
-    white-space: nowrap;
-  }
+  justify-content: flex-end;
 
   .commit {
     flex: 0 0 auto;
@@ -21,7 +38,10 @@
 
     button[type] {
       flex: 0 0 6rem;
+      width: auto;
       min-width: 0;
+      margin: 0;
+      white-space: nowrap;
     }
   }
 }

@@ -1,11 +1,5 @@
 :global(.pico) .root {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  min-width: 0;
-  margin: 0 0 0.5rem;
-  padding: 0;
-  list-style: none;
+  align-items: start;
   font-family: var(--font-mono);
 
   input,
@@ -15,22 +9,11 @@
     margin: 0;
   }
 
-  .key {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .type {
-    flex: 0 0 8.5rem;
-  }
-
   .value {
-    flex: 2 1 0;
     min-width: 0;
   }
 
   .remove {
-    flex: 0 0 auto;
     width: auto;
     white-space: nowrap;
   }

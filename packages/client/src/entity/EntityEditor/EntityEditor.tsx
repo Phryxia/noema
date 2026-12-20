@@ -65,6 +65,11 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
     <>
       <form onSubmit={handleSubmit}>
         <ul className={cx('props')}>
+          <li className={cx('head')}>
+            <span>키</span>
+            <span>타입</span>
+            <span>값</span>
+          </li>
           {drafts.map((draft) => (
             <PropRow
               key={draft.rowId}
@@ -75,11 +80,13 @@ export function EntityEditor({ entity, onDeleted }: EntityEditorProps): ReactEle
               onPickReference={() => setPickingRowId(draft.rowId)}
             />
           ))}
+          <li className={cx('add')}>
+            <button type="button" className="secondary outline" onClick={addDraft}>
+              속성 추가
+            </button>
+          </li>
         </ul>
         <div className={cx('actions')}>
-          <button type="button" className="secondary" onClick={addDraft}>
-            속성 추가
-          </button>
           <div role="group" className={cx('commit')}>
             <button type="submit" disabled={!canSave}>
               수정하기

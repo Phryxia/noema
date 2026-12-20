@@ -14,6 +14,9 @@
   }
 
   .remove {
+    --pico-background-color: transparent;
+    --pico-border-color: var(--pico-del-color);
+    --pico-color: var(--pico-del-color);
     width: auto;
     white-space: nowrap;
   }

@@ -54,7 +54,7 @@ export function PropRow({
           onPickReference={onPickReference}
         />
       </div>
-      <button type="button" className={cx('remove', 'secondary')} onClick={onRemove}>
+      <button type="button" className={cx('remove')} onClick={onRemove}>
         삭제
       </button>
     </li>

@@ -7,25 +7,20 @@ import { SourceField } from '../../writer/SourceField/SourceField'
 import { confirmRelationImpact } from '../../relation/confirmRelationImpact'
 import { invalidateRelationQueries } from '../../relation/utils'
 import { createInitialTagValues } from '../../tag/createInitialTagValues'
-import { submitTags } from '../../tag/submitTags'
 import { TagEditor } from '../../tag/TagEditor/TagEditor'
 import type { TagEntry, TagResult } from '../../tag/types'
 import { useTagResults } from '../../tag/useTagResults'
 import { SentenceField } from '../SentenceField/SentenceField'
-import { createSentence, deleteSentence, updateSentence } from '../sentence.service'
+import { deleteSentence } from '../sentence.service'
 import type { Sentence } from '../types'
+import { submitSentence } from './submitSentence'
+import type { SentenceDraft } from './submitSentence'
 
 interface SentenceWriterProps {
   isEditable: boolean
   sentence?: Sentence
   tags?: TagEntry[]
   onDelete?: () => void
-}
-
-interface SentenceDraft {
-  value: string
-  source: string
-  tags: string[]
 }
 
 export function SentenceWriter({
@@ -104,26 +99,4 @@ async function confirmIfBodyChanged(
     return true
   }
   return confirmRelationImpact({ type: 'sentence', id: sentence.sentenceId })
-}
-
-async function submitSentence(
-  sentence: Sentence | undefined,
-  tags: TagEntry[],
-  draft: SentenceDraft,
-): Promise<TagResult[]> {
-  const sentenceId = await saveSentence(sentence, draft)
-  return submitTags({ type: 'sentence', id: sentenceId }, tags, draft.tags)
-}
-
-async function saveSentence(
-  sentence: Sentence | undefined,
-  draft: SentenceDraft,
-): Promise<string> {
-  if (!sentence) {
-    return createSentence(draft.value, draft.source)
-  }
-  if (checkIsBodyChanged(draft, sentence)) {
-    await updateSentence(sentence.sentenceId, draft.value, draft.source)
-  }
-  return sentence.sentenceId
 }

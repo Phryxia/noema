@@ -14,12 +14,9 @@ export async function listRelationsBySideIn(
   if (node?.type !== 'node') {
     return []
   }
-  const relations: UniversalRelation[] = []
-  for (const edgeId of side === 'from' ? node.outlets : node.inlets) {
-    const relation = await readUniversalRelationIn(transaction, edgeId)
-    if (relation?.type === type) {
-      relations.push(relation)
-    }
-  }
-  return relations
+  const edgeIds = side === 'from' ? node.outlets : node.inlets
+  const relations = await Promise.all(
+    edgeIds.map((edgeId) => readUniversalRelationIn(transaction, edgeId)),
+  )
+  return relations.filter((relation): relation is UniversalRelation => relation?.type === type)
 }

@@ -12,22 +12,16 @@ import {
 } from '../uim/word/universalWordTx'
 import { WordStoreNames } from './consts'
 import type { Lexis, RecentWord, WordNode } from './types'
-import type { AddedWord } from './wordTx'
 import { addWord } from './wordTx'
 
 export async function createWord(value: string): Promise<string> {
-  const { nodeId } = await upsertWord(value)
-  return nodeId
-}
-
-export async function upsertWord(value: string): Promise<AddedWord> {
-  const added = await runWriteTransaction(WordStoreNames, (transaction) =>
+  const { nodeId, isCreated } = await runWriteTransaction(WordStoreNames, (transaction) =>
     addWord(transaction, value, new Date()),
   )
-  if (added.isCreated) {
+  if (isCreated) {
     recordCreation(await openNoemaDB(), 'wordCount')
   }
-  return added
+  return nodeId
 }
 
 export async function deleteWord(nodeId: string): Promise<void> {

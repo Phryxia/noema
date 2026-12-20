@@ -46,9 +46,11 @@ export async function addEdgeIn(
   transaction: IDBTransaction,
   { from, to, props }: NewUniversalEdge,
 ): Promise<UniversalEdge> {
-  const fromNode = await requireNodeIn(transaction, from)
-  const toNode = from === to ? fromNode : await requireNodeIn(transaction, to)
-  await assertPropsIn(transaction, props)
+  const [fromNode, toNode] = await Promise.all([
+    requireNodeIn(transaction, from),
+    requireNodeIn(transaction, to),
+    assertPropsIn(transaction, props),
+  ])
   const edge: UniversalEdge = { id: createEntityId(), type: 'edge', from, to, props }
   const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
   store.add(edge)
@@ -188,9 +190,10 @@ async function assertPropsIn(transaction: IDBTransaction, props: UIMProps): Prom
     throw new Error(`속성에 담을 수 없는 값: ${invalidKey}`)
   }
   const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
-  for (const referenceId of collectReferenceIds(props)) {
-    if (!(await awaitRequest(store.count(referenceId)))) {
-      throw new Error(`존재하지 않는 개체를 가리키는 속성: ${referenceId}`)
-    }
+  const referenceIds = collectReferenceIds(props)
+  const counts = await Promise.all(referenceIds.map((id) => awaitRequest(store.count(id))))
+  const missingId = referenceIds.find((_referenceId, index) => !counts[index])
+  if (missingId !== undefined) {
+    throw new Error(`존재하지 않는 개체를 가리키는 속성: ${missingId}`)
   }
 }

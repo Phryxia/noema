@@ -9,11 +9,10 @@ export async function resolveDocumentTitleMap(
 ): Promise<Map<string, ResolvedTitle>> {
   const db = await openNoemaDB()
   const transaction = db.transaction(UNIVERSAL_ENTITIES_STORE)
-  const titles = new Map<string, ResolvedTitle>()
-  for (const documentId of documentIds) {
-    titles.set(documentId, await resolveTitleIn(transaction, documentId))
-  }
-  return titles
+  const titles = await Promise.all(
+    documentIds.map((documentId) => resolveTitleIn(transaction, documentId)),
+  )
+  return new Map(documentIds.map((documentId, index) => [documentId, titles[index]]))
 }
 
 async function resolveTitleIn(

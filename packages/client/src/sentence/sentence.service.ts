@@ -1,46 +1,11 @@
 import { openNoemaDB } from '../db/openNoemaDB'
-import { recordCreation, recordDeletion } from '../statistic/statistic.service'
+import { recordDeletion } from '../statistic/statistic.service'
 import { RecentSentenceQueue } from '../uim/recent/consts'
 import { listRecentSlotsIn, rewriteRecentSlotsIn } from '../uim/recent/recentQueueTx'
 import { runWriteTransaction } from '../uim/runWriteTransaction'
-import { deleteTextNodeIn, updateTextNodeIn } from '../uim/text/textNodeTx'
-import { addSentences, readSentenceIn, SentenceStoreNames } from './sentenceTx'
+import { deleteTextNodeIn } from '../uim/text/textNodeTx'
+import { readSentenceIn, SentenceStoreNames } from './sentenceTx'
 import type { RecentSentence, Sentence } from './types'
-
-export async function createSentence(value: string, source: string): Promise<string> {
-  const [sentenceId] = await runWriteTransaction(SentenceStoreNames, (transaction) =>
-    addSentences(transaction, [value], source, new Date()),
-  )
-  recordCreation(await openNoemaDB(), 'sentenceCount')
-  return sentenceId
-}
-
-export async function updateSentence(
-  sentenceId: string,
-  value: string,
-  source: string,
-): Promise<void> {
-  if (!value) {
-    throw new Error('빈 문자열은 문장이 될 수 없다')
-  }
-  await runWriteTransaction(SentenceStoreNames, async (transaction) => {
-    const isUpdated = await updateTextNodeIn(
-      transaction,
-      'sentence',
-      sentenceId,
-      value,
-      source,
-      new Date(),
-    )
-    if (!isUpdated) {
-      return
-    }
-    await rewriteRecentSlotsIn(transaction, RecentSentenceQueue, sentenceId, (slot) => ({
-      ...slot,
-      value,
-    }))
-  })
-}
 
 export async function deleteSentence(sentenceId: string): Promise<void> {
   const wasExisting = await runWriteTransaction(SentenceStoreNames, async (transaction) => {

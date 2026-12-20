@@ -1,12 +1,14 @@
 import { findBiRelationIdIn, getBiRelationsByWordIdIn } from './biRelationTx'
+import { DUPLICATE_BI_RELATION_MESSAGE } from './consts'
+import { addWordPairIn, recordWordPairCreation } from './submitBiRelation'
 import type { BiRelation } from './types'
 import { BI_RELATIONS_STORE } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
 import { awaitRequest, awaitTransaction } from '../db/utils'
+import { runWriteTransaction } from '../uim/runWriteTransaction'
+import { WordRewriteStoreNames } from '../word/consts'
 import { getWordValues } from '../word/getWordValues'
-import { createWord, getWordNodeId } from '../word/word.service'
-
-export const DUPLICATE_BI_RELATION_MESSAGE = '이미 있는 쌍방관계입니다'
+import { getWordNodeId } from '../word/word.service'
 
 export async function getBiRelations(): Promise<BiRelation[]> {
   const db = await openNoemaDB()
@@ -36,16 +38,18 @@ export async function getInverseWordMap(nodeIds: string[]): Promise<Map<string, 
   }
   const db = await openNoemaDB()
   const transaction = db.transaction(BI_RELATIONS_STORE)
+  const found = await Promise.all(
+    nodeIds.map((nodeId) => getBiRelationsByWordIdIn(transaction, nodeId)),
+  )
   const inverseIdsByNodeId = new Map<string, string[]>()
-  for (const nodeId of nodeIds) {
-    const biRelations = await getBiRelationsByWordIdIn(transaction, nodeId)
+  found.forEach((biRelations, index) => {
     if (biRelations.length) {
       inverseIdsByNodeId.set(
-        nodeId,
+        nodeIds[index],
         biRelations.map((biRelation) => biRelation.inverseWordId),
       )
     }
-  }
+  })
   const inverseIds = Array.from(new Set(Array.from(inverseIdsByNodeId.values()).flat()))
   const inverseValues = await getWordValues(inverseIds)
   const valueById = new Map(inverseIds.map((id, index) => [id, inverseValues[index]]))
@@ -71,23 +75,21 @@ export async function updateBiRelation(
   word: string,
   inverseWord: string,
 ): Promise<void> {
-  const wordId = await createWord(word)
-  const inverseWordId = await createWord(inverseWord)
-  const db = await openNoemaDB()
-  const transaction = db.transaction(BI_RELATIONS_STORE, 'readwrite')
-  const store = transaction.objectStore(BI_RELATIONS_STORE)
-  const stored = await awaitRequest<BiRelation | undefined>(store.get(biRelationId))
-  if (!stored) {
-    transaction.abort()
-    throw new Error(`존재하지 않는 쌍방관계: ${biRelationId}`)
-  }
-  const duplicateId = await findBiRelationIdIn(transaction, wordId, inverseWordId, biRelationId)
-  if (duplicateId !== null) {
-    transaction.abort()
-    throw new Error(DUPLICATE_BI_RELATION_MESSAGE)
-  }
-  store.put({ ...stored, wordId, inverseWordId, modifiedAt: new Date() })
-  await awaitTransaction(transaction)
+  const createdCount = await runWriteTransaction(WordRewriteStoreNames, async (transaction) => {
+    const store = transaction.objectStore(BI_RELATIONS_STORE)
+    const stored = await awaitRequest<BiRelation | undefined>(store.get(biRelationId))
+    if (!stored) {
+      throw new Error(`존재하지 않는 쌍방관계: ${biRelationId}`)
+    }
+    const pair = await addWordPairIn(transaction, word, inverseWord)
+    const { wordId, inverseWordId } = pair
+    if ((await findBiRelationIdIn(transaction, wordId, inverseWordId, biRelationId)) !== null) {
+      throw new Error(DUPLICATE_BI_RELATION_MESSAGE)
+    }
+    store.put({ ...stored, wordId, inverseWordId, modifiedAt: new Date() })
+    return pair.createdCount
+  })
+  await recordWordPairCreation(createdCount)
 }
 
 export async function deleteBiRelation(biRelationId: number): Promise<void> {

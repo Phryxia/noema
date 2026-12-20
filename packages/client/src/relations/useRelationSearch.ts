@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { hydrateRelationEntries } from './hydrateRelationEntries'
 import type { RelationEntry } from './types'
+import { computeExactMatches, computePartialMatches } from '../qna/search/computeSearchMatches'
 import { QNA_SEARCH_QUERY_KEY } from '../qna/search/consts'
-import { searchExactRelations, searchPartialRelations } from '../qna/search/qnaSearch.service'
+import { fetchQnaSearchSpace } from '../qna/search/fetchQnaSearchSpace'
+import type { QnaSearchSpace } from '../qna/search/types'
 import { PAGE_CACHE_MS } from '../recent/consts'
 import type { Relation, WordRelation } from '../relation/types'
 import type { PagedState } from '../shared/PagedSection'
@@ -15,8 +17,8 @@ interface RelationSearch {
 
 export function useRelationSearch(query: string, types: Relation['type'][]): RelationSearch {
   return {
-    exact: useRelationSearchSection('exact', query, types, searchExactRelations),
-    partial: useRelationSearchSection('partial', query, types, searchPartialRelations),
+    exact: useRelationSearchSection('exact', query, types, computeExactMatches),
+    partial: useRelationSearchSection('partial', query, types, computePartialMatches),
   }
 }
 
@@ -24,11 +26,13 @@ function useRelationSearchSection(
   kind: 'exact' | 'partial',
   query: string,
   types: Relation['type'][],
-  search: (query: string) => Promise<WordRelation[]>,
+  computeMatches: (space: QnaSearchSpace, query: string) => WordRelation[],
 ): PagedState<RelationEntry> {
+  const queryClient = useQueryClient()
   const { data, isPending, error } = useQuery({
     queryKey: [QNA_SEARCH_QUERY_KEY, kind, query],
-    queryFn: async () => hydrateRelationEntries(await search(query)),
+    queryFn: async () =>
+      hydrateRelationEntries(computeMatches(await fetchQnaSearchSpace(queryClient), query)),
     staleTime: PAGE_CACHE_MS,
     gcTime: PAGE_CACHE_MS,
     retry: false,

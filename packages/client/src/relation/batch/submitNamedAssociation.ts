@@ -1,22 +1,45 @@
-import type { BatchResultEntry } from './types'
+import type { BatchOutcome, BatchResultEntry } from './types'
 import { TEACH_SOURCE_PREFIX } from '../consts'
-import { findDuplicateTernaryRelationId } from '../findDuplicateTernaryRelationId'
+import { findDuplicateTernaryRelationIdIn } from '../findDuplicateTernaryRelationId'
+import type { WriteCounts } from '../relationWriteTx'
 import { EmptyAnswer, EmptyComment } from '../../explore/consts'
-import { submitAnswer } from '../../explore/submitAnswer'
+import { submitAnswerIn } from '../../explore/submitAnswer'
 import type { ResolvedWord } from '../../qna/types'
-import { getErrorMessage } from '../../utils/getErrorMessage'
 
 const BATCH_TYPE = 'NamedAssociation'
 
-export async function submitNamedAssociation(tuple: ResolvedWord[]): Promise<BatchResultEntry> {
-  const [word1, word2, word3] = tuple
+export async function submitNamedAssociationIn(
+  transaction: IDBTransaction,
+  tuple: ResolvedWord[],
+  counts: WriteCounts,
+): Promise<BatchResultEntry> {
   const wordIds = tuple.map((word) => word.wordId)
-  const duplicateId = await findDuplicateTernaryRelationId(BATCH_TYPE, {
+  const duplicateId = await findDuplicateTernaryRelationIdIn(transaction, BATCH_TYPE, {
     word1Id: wordIds[0],
     word2Id: wordIds[1],
     word3Id: wordIds[2],
   })
-  const { id, outcome } = await resolveOutcome(duplicateId, wordIds)
+  if (duplicateId !== null) {
+    return createBatchEntry(tuple, duplicateId, { kind: 'duplicate' })
+  }
+  const relationId = await submitAnswerIn(
+    transaction,
+    {
+      question: { type: BATCH_TYPE, wordIds },
+      answer: EmptyAnswer,
+      comment: EmptyComment,
+      sourcePrefix: TEACH_SOURCE_PREFIX,
+    },
+    counts,
+  )
+  return createBatchEntry(tuple, relationId, { kind: 'success' })
+}
+
+export function createBatchEntry(
+  [word1, word2, word3]: ResolvedWord[],
+  id: string | null,
+  outcome: BatchOutcome,
+): BatchResultEntry {
   return {
     id,
     outcome,
@@ -25,25 +48,5 @@ export async function submitNamedAssociation(tuple: ResolvedWord[]): Promise<Bat
     words: [word1, word2],
     answer: { kind: 'selection', word: word3 },
     comment: null,
-  }
-}
-
-async function resolveOutcome(
-  duplicateId: string | null,
-  wordIds: string[],
-): Promise<Pick<BatchResultEntry, 'id' | 'outcome'>> {
-  if (duplicateId !== null) {
-    return { id: duplicateId, outcome: { kind: 'duplicate' } }
-  }
-  try {
-    const relationId = await submitAnswer({
-      question: { type: BATCH_TYPE, wordIds },
-      answer: EmptyAnswer,
-      comment: EmptyComment,
-      sourcePrefix: TEACH_SOURCE_PREFIX,
-    })
-    return { id: relationId, outcome: { kind: 'success' } }
-  } catch (error) {
-    return { id: null, outcome: { kind: 'failure', reason: getErrorMessage(error) } }
   }
 }

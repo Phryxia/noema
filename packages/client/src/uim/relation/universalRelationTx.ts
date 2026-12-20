@@ -28,12 +28,15 @@ export async function addUniversalRelationIn(
   createdAt: Date,
 ): Promise<string> {
   const spec = UniversalRelationSpecs[relation.type]
-  await assertFlaggedIn(transaction, relation.from, spec.fromFlags)
-  await assertFlaggedIn(transaction, relation.to, spec.toFlags)
+  const [references] = await Promise.all([
+    buildReferencePropsIn(transaction, spec, relation),
+    assertFlaggedIn(transaction, relation.from, spec.fromFlags),
+    assertFlaggedIn(transaction, relation.to, spec.toFlags),
+  ])
   const props: UIMProps = {
     type: relation.type,
     [RELATION_CREATED_AT_KEY]: createdAt.toISOString(),
-    ...(await buildReferencePropsIn(transaction, spec, relation)),
+    ...references,
   }
   const edge = await addEdgeIn(transaction, { from: relation.from, to: relation.to, props })
   return edge.id

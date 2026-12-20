@@ -52,7 +52,7 @@ function WordPage(): ReactElement {
         }
         onDeleted={() => navigate({ to: '/' })}
       />
-      <WordRelations key={node.value} word={node.value} />
+      <WordRelations key={node.value} wordId={node.nodeId} word={node.value} />
       <WordSentences key={`sentences-${node.nodeId}`} wordId={node.nodeId} />
       <WordTags key={`tags-${node.nodeId}`} wordId={node.nodeId} />
     </article>

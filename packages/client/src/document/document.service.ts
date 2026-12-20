@@ -4,12 +4,11 @@ import {
   UNIVERSAL_ENTITIES_STORE,
 } from '../db/consts'
 import { openNoemaDB } from '../db/openNoemaDB'
-import { recordCreation, recordDeletion } from '../statistic/statistic.service'
-import { addUniversalDocumentIn } from '../uim/document/documentTx'
+import { recordDeletion } from '../statistic/statistic.service'
 import { RecentDocumentQueue } from '../uim/recent/consts'
 import { listRecentSlotsIn, rewriteRecentSlotsIn } from '../uim/recent/recentQueueTx'
 import { runWriteTransaction } from '../uim/runWriteTransaction'
-import { deleteTextNodeIn, readTextIn, updateTextNodeIn } from '../uim/text/textNodeTx'
+import { deleteTextNodeIn, readTextIn } from '../uim/text/textNodeTx'
 import { resolveDocumentTitleMap } from './resolveDocumentTitleMap'
 import type { Document, RecentDocument, RecentDocumentSlot } from './types'
 
@@ -18,31 +17,6 @@ export const DocumentStoreNames = [
   RECENT_DOCUMENTS_STORE,
   RECENT_SENTENCES_STORE,
 ]
-
-export async function createDocument(
-  title: string,
-  value: string,
-  source: string,
-): Promise<string> {
-  const { documentId } = await runWriteTransaction(DocumentStoreNames, (transaction) =>
-    addUniversalDocumentIn(transaction, title, value, source, new Date()),
-  )
-  const db = await openNoemaDB()
-  recordCreation(db, 'documentCount')
-  recordCreation(db, 'sentenceCount')
-  recordCreation(db, 'relationCount')
-  return documentId
-}
-
-export async function updateDocument(
-  documentId: string,
-  value: string,
-  source: string,
-): Promise<void> {
-  await runWriteTransaction(DocumentStoreNames, (transaction) =>
-    updateTextNodeIn(transaction, 'document', documentId, value, source, new Date()),
-  )
-}
 
 export async function deleteDocument(documentId: string): Promise<void> {
   const wasExisting = await runWriteTransaction(DocumentStoreNames, async (transaction) => {

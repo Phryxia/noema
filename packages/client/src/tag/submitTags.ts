@@ -11,7 +11,7 @@ import { runWriteTransaction } from '../uim/runWriteTransaction'
 import { getErrorMessage } from '../utils/getErrorMessage'
 import { addWord } from '../word/wordTx'
 
-const TagStoreNames = [WORD_META_STORE, UNIVERSAL_ENTITIES_STORE, RECENT_WORDS_STORE]
+export const TagStoreNames = [WORD_META_STORE, UNIVERSAL_ENTITIES_STORE, RECENT_WORDS_STORE]
 
 interface TagCounts {
   createdWords: number
@@ -19,21 +19,20 @@ interface TagCounts {
 }
 
 export async function submitTags(
-  target: TagTarget,
+  storeNames: string[],
   previous: TagEntry[],
   values: string[],
+  saveTargetIn: (transaction: IDBTransaction) => Promise<TagTarget>,
 ): Promise<TagResult[]> {
   const next = normalizeTagValues(values)
   const previousValues = new Set(previous.map((entry) => entry.word.value))
   const nextValues = new Set(next)
   const added = next.filter((value) => !previousValues.has(value))
   const removed = previous.filter((entry) => !nextValues.has(entry.word.value))
-  if (!added.length && !removed.length) {
-    return []
-  }
 
   const counts: TagCounts = { createdWords: 0, added: 0 }
-  const results = await runWriteTransaction(TagStoreNames, async (transaction) => {
+  const results = await runWriteTransaction(storeNames, async (transaction) => {
+    const target = await saveTargetIn(transaction)
     const written = await addTagsIn(transaction, target, added, counts)
     for (const entry of removed) {
       await deleteUniversalRelationIn(transaction, entry.id)
@@ -41,7 +40,11 @@ export async function submitTags(
     }
     return written
   })
+  await recordTagCounts(counts, removed.length)
+  return results
+}
 
+async function recordTagCounts(counts: TagCounts, removedCount: number): Promise<void> {
   const db = await openNoemaDB()
   if (counts.createdWords) {
     recordCreation(db, 'wordCount', counts.createdWords)
@@ -49,10 +52,9 @@ export async function submitTags(
   if (counts.added) {
     recordCreation(db, 'relationCount', counts.added)
   }
-  if (removed.length) {
-    recordDeletion(db, 'relationCount', removed.length)
+  if (removedCount) {
+    recordDeletion(db, 'relationCount', removedCount)
   }
-  return results
 }
 
 async function addTagsIn(

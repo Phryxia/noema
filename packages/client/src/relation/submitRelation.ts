@@ -1,8 +1,14 @@
 import { TEACH_SOURCE_PREFIX } from './consts'
+import {
+  addWordsIn,
+  createWriteCounts,
+  recordWriteCounts,
+  RelationWriteStoreNames,
+} from './relationWriteTx'
 import type { WordRelationType } from './types'
-import { submitAnswer } from '../explore/submitAnswer'
+import { submitAnswerIn } from '../explore/submitAnswer'
 import type { AnswerDraft, CommentDraft } from '../explore/types'
-import { createWord } from '../word/word.service'
+import { runWriteTransaction } from '../uim/runWriteTransaction'
 
 export interface SubmitRelationParams {
   type: WordRelationType
@@ -17,14 +23,14 @@ export async function submitRelation({
   answer,
   comment,
 }: SubmitRelationParams): Promise<void> {
-  const wordIds: string[] = []
-  for (const word of words.filter(Boolean)) {
-    wordIds.push(await createWord(word))
-  }
-  await submitAnswer({
-    question: { type, wordIds },
-    answer,
-    comment,
-    sourcePrefix: TEACH_SOURCE_PREFIX,
+  const counts = createWriteCounts()
+  await runWriteTransaction(RelationWriteStoreNames, async (transaction) => {
+    const wordIds = await addWordsIn(transaction, words.filter(Boolean), counts)
+    await submitAnswerIn(
+      transaction,
+      { question: { type, wordIds }, answer, comment, sourcePrefix: TEACH_SOURCE_PREFIX },
+      counts,
+    )
   })
+  await recordWriteCounts(counts)
 }

@@ -1,8 +1,7 @@
 import { createNewRelation } from './createNewRelation'
 import { createSource, EXPLORE_SOURCE_PREFIX } from './createSource'
 import type { AnswerDraft, CommentDraft } from './types'
-import { addInverseNamedAssociations } from '../biRelation/addInverseNamedAssociations'
-import { openNoemaDB } from '../db/openNoemaDB'
+import { addInverseNamedAssociationsIn } from '../biRelation/addInverseNamedAssociations'
 import { assertNotDuplicateTernaryRelationIn } from '../relation/assertNotDuplicateTernaryRelation'
 import { getTernaryWordIds } from '../relation/getTernaryWordIds'
 import { toNewUniversalRelation } from '../relation/relationAdapterTx'
@@ -14,7 +13,6 @@ import {
 } from '../relation/relationWriteTx'
 import type { WriteCounts } from '../relation/relationWriteTx'
 import type { RelationQuestion } from '../relation/types'
-import { recordCreation } from '../statistic/statistic.service'
 import { addUniversalRelationIn } from '../uim/relation/universalRelationTx'
 import { runWriteTransaction } from '../uim/runWriteTransaction'
 import { setPropsIn } from '../uim/universalTx'
@@ -32,25 +30,17 @@ export async function submitAnswer(params: SubmitAnswerParams): Promise<string> 
     submitAnswerIn(transaction, params, counts),
   )
   await recordWriteCounts(counts)
-  recordCreation(await openNoemaDB(), 'relationCount')
-
-  const ternaryWords = getTernaryWordIds(params.question)
-  if (ternaryWords) {
-    await addInverseNamedAssociations(ternaryWords)
-  }
   return relationId
 }
 
-async function submitAnswerIn(
+export async function submitAnswerIn(
   transaction: IDBTransaction,
   { question, answer, comment, sourcePrefix }: SubmitAnswerParams,
   counts: WriteCounts,
 ): Promise<string> {
-  await assertNotDuplicateTernaryRelationIn(
-    transaction,
-    question.type,
-    getTernaryWordIds(question),
-  )
+  const ternaryWords = getTernaryWordIds(question)
+  await assertNotDuplicateTernaryRelationIn(transaction, question.type, ternaryWords)
+  const previousSentenceCount = counts.sentenceIds.length
   const answerTarget = await createTargetIn(transaction, '문장', answer.text, '', counts)
   const commentTarget = await createTargetIn(
     transaction,
@@ -69,8 +59,12 @@ async function submitAnswerIn(
     new Date(),
   )
   const source = createSource(relationId, sourcePrefix ?? EXPLORE_SOURCE_PREFIX)
-  for (const sentenceId of counts.sentenceIds) {
+  for (const sentenceId of counts.sentenceIds.slice(previousSentenceCount)) {
     await setPropsIn(transaction, sentenceId, { source })
   }
+  const inverseCount = ternaryWords
+    ? await addInverseNamedAssociationsIn(transaction, ternaryWords)
+    : 0
+  counts.relations += 1 + inverseCount
   return relationId
 }

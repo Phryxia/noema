@@ -6,21 +6,32 @@ import type {
   UniversalRelationType,
 } from '../uim/relation/types'
 import { readUniversalRelationIn } from '../uim/relation/universalRelationTx'
-import { getEntityIn } from '../uim/universalTx'
+import { createEntityReader } from '../uim/entityReader'
+import type { EntityReader } from '../uim/entityReader'
 import type { NewRelation, Relation, RelationBase, WordOrSentence } from './types'
 
-export async function toRelationIn(
+export function toRelationIn(
   transaction: IDBTransaction,
   relation: UniversalRelation,
 ): Promise<Relation> {
+  return toRelation(createEntityReader(transaction), relation)
+}
+
+export function toRelationsIn(
+  transaction: IDBTransaction,
+  relations: UniversalRelation[],
+): Promise<Relation[]> {
+  const read = createEntityReader(transaction)
+  return Promise.all(relations.map((relation) => toRelation(read, relation)))
+}
+
+async function toRelation(read: EntityReader, relation: UniversalRelation): Promise<Relation> {
   const base: RelationBase = { relationId: relation.id, createdAt: relation.createdAt }
   if (relation.modifiedAt) {
     base.modifiedAt = relation.modifiedAt
   }
   const { from, to } = relation
-  const comment = relation.comment
-    ? { comment: await toTextRefIn(transaction, relation.comment) }
-    : {}
+  const comment = relation.comment ? { comment: await toTextRef(read, relation.comment) } : {}
   switch (relation.type) {
     case 'NamedAssociation':
       return {
@@ -45,22 +56,11 @@ export async function toRelationIn(
     case 'SentenceToWord':
       return { ...base, type: relation.type, sentenceId: from, wordId: to }
     case 'Tag':
-      if (await checkHasFlagIn(transaction, from, 'isDocument')) {
+      if (await checkHasFlag(read, from, 'isDocument')) {
         return { ...base, type: relation.type, documentId: from, wordId: to, ...comment }
       }
       return { ...base, type: relation.type, sentenceId: from, wordId: to, ...comment }
   }
-}
-
-export async function toRelationsIn(
-  transaction: IDBTransaction,
-  relations: UniversalRelation[],
-): Promise<Relation[]> {
-  const converted: Relation[] = []
-  for (const relation of relations) {
-    converted.push(await toRelationIn(transaction, relation))
-  }
-  return converted
 }
 
 export async function readRelationIn(
@@ -95,16 +95,12 @@ export function toNewUniversalRelation(relation: NewRelation): NewUniversalRelat
   return { type: relation.type, from: relation.wordId, to: relation.answer.id, comment }
 }
 
-async function toTextRefIn(transaction: IDBTransaction, id: string): Promise<WordOrSentence> {
-  const isWord = await checkHasFlagIn(transaction, id, 'isWord')
+async function toTextRef(read: EntityReader, id: string): Promise<WordOrSentence> {
+  const isWord = await checkHasFlag(read, id, 'isWord')
   return { type: isWord ? 'word' : 'sentence', id }
 }
 
-async function checkHasFlagIn(
-  transaction: IDBTransaction,
-  id: string,
-  flag: string,
-): Promise<boolean> {
-  const entity = await getEntityIn(transaction, id)
+async function checkHasFlag(read: EntityReader, id: string, flag: string): Promise<boolean> {
+  const entity = await read(id)
   return entity?.type === 'node' && entity.props[flag] === true
 }

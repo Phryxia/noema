@@ -1,17 +1,14 @@
 import { getQuestionWordIds } from '../relation/getQuestionWordIds'
 import { getRelationAnswer } from '../relation/getRelationAnswer'
 import type { WordRelation, WordOrSentence } from '../relation/types'
-import { resolveSentenceMap } from '../sentence/resolveSentenceMap'
 import { getWordValues } from '../word/getWordValues'
 import type { QnaAnswer, QnaEntry, ResolvedText, ResolvedWord } from './types'
 
-export async function hydrateQnaEntries(relations: WordRelation[]): Promise<QnaEntry[]> {
-  const wordIds = collectWordIds(relations)
-  const sentenceIds = collectSentenceIds(relations)
-  const [wordMap, sentenceMap] = await Promise.all([
-    resolveWordMap(wordIds),
-    resolveSentenceMap(sentenceIds),
-  ])
+export function createQnaEntries(
+  relations: WordRelation[],
+  wordMap: Map<string, string>,
+  sentenceMap: Map<string, string>,
+): QnaEntry[] {
   return relations.map((relation) => toQnaEntry(relation, wordMap, sentenceMap))
 }
 

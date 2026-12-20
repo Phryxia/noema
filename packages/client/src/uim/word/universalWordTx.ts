@@ -1,13 +1,8 @@
 import type { UniversalNode } from '../types'
 import { addNodeIn, deleteNodeIn, removePropsIn, setPropsIn } from '../universalTx'
 import { checkIsUIMReference } from '../utils'
-import {
-  getNodeIn,
-  getReferencedNodeIn,
-  getTrieParentIn,
-  insertTriePathIn,
-  walkToTrieNodeIn,
-} from './trieTx'
+import { restoreUniversalWordValuesIn } from './restoreWordValuesTx'
+import { getNodeIn, insertTriePathIn, walkToTrieNodeIn } from './trieTx'
 import { pruneTrieIn } from './trieWalkTx'
 
 export interface AddedUniversalWord {
@@ -58,17 +53,8 @@ export async function restoreUniversalWordValueIn(
   transaction: IDBTransaction,
   wordId: string,
 ): Promise<string | null> {
-  const word = await getWordNodeIn(transaction, wordId)
-  if (!word) {
-    return null
-  }
-  let trieNode = await getReferencedNodeIn(transaction, word, 'trieNode')
-  const chars: string[] = []
-  while (trieNode?.inlets.length) {
-    chars.push(String(trieNode.props.value))
-    trieNode = await getTrieParentIn(transaction, trieNode)
-  }
-  return chars.reverse().join('')
+  const [value] = await restoreUniversalWordValuesIn(transaction, [wordId])
+  return value
 }
 
 export async function deleteUniversalWordIn(

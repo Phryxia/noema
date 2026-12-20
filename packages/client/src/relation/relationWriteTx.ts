@@ -1,4 +1,5 @@
 import {
+  BI_RELATIONS_STORE,
   RECENT_SENTENCES_STORE,
   RECENT_WORDS_STORE,
   UNIVERSAL_ENTITIES_STORE,
@@ -16,15 +17,17 @@ export const RelationWriteStoreNames = [
   UNIVERSAL_ENTITIES_STORE,
   RECENT_WORDS_STORE,
   RECENT_SENTENCES_STORE,
+  BI_RELATIONS_STORE,
 ]
 
 export interface WriteCounts {
   words: number
   sentenceIds: string[]
+  relations: number
 }
 
 export function createWriteCounts(): WriteCounts {
-  return { words: 0, sentenceIds: [] }
+  return { words: 0, sentenceIds: [], relations: 0 }
 }
 
 export async function addWordsIn(
@@ -67,5 +70,8 @@ export async function recordWriteCounts(counts: WriteCounts): Promise<void> {
   }
   if (counts.sentenceIds.length) {
     recordCreation(db, 'sentenceCount', counts.sentenceIds.length)
+  }
+  if (counts.relations) {
+    recordCreation(db, 'relationCount', counts.relations)
   }
 }

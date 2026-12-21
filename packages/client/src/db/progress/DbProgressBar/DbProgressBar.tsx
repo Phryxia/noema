@@ -1,13 +1,10 @@
 import type { ReactElement } from 'react'
 import { useSyncExternalStore } from 'react'
 import { getDbProgress, subscribeDbProgress } from '../dbProgress'
-import { usePendingLabel } from '../usePendingLabel'
 import styles from './DbProgressBar.module.css'
 
 export function DbProgressBar(): ReactElement | null {
-  const dbProgress = useSyncExternalStore(subscribeDbProgress, getDbProgress)
-  const pendingLabel = usePendingLabel()
-  const progress = dbProgress ?? (pendingLabel && { label: pendingLabel, done: 0, total: 0 })
+  const progress = useSyncExternalStore(subscribeDbProgress, getDbProgress)
   if (!progress) {
     return null
   }

@@ -32,7 +32,7 @@ export function WordEditor({ node, onMoved, onDeleted }: WordEditorProps): React
   } = useSuggestionFocus()
   const replacementRef = useRef<string | null>(null)
 
-  const { draft, setDraft, canSave, save, remove } = useWriterForm({
+  const { draft, setDraft, canSave, isSaving, isDeleting, save, remove } = useWriterForm({
     isEditable: true,
     isEditing: true,
     initialDraft: { value: node.value },
@@ -86,6 +86,8 @@ export function WordEditor({ node, onMoved, onDeleted }: WordEditorProps): React
         <WriterActions
           isEditing
           canSave={canSave}
+          isSaving={isSaving}
+          isDeleting={isDeleting}
           onDelete={() => requestDelete({ nodeId: node.nodeId, value: node.value })}
         />
       </form>

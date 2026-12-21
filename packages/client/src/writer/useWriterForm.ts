@@ -26,6 +26,8 @@ interface WriterForm<TDraft> {
   setDraft: Dispatch<SetStateAction<TDraft>>
   resetKey: number
   canSave: boolean
+  isSaving: boolean
+  isDeleting: boolean
   save: () => void
   remove: () => void
 }
@@ -66,7 +68,11 @@ export function useWriterForm<TDraft extends { value: string }, TResult = unknow
       setResetKey((current) => current + 1)
     },
   })
-  const { mutate: remove, isSuccess: isDeleted } = useMutation({
+  const {
+    mutate: remove,
+    isPending: isDeleting,
+    isSuccess: isDeleted,
+  } = useMutation({
     mutationFn: async () => {
       await deleteItem?.()
     },
@@ -109,6 +115,8 @@ export function useWriterForm<TDraft extends { value: string }, TResult = unknow
     setDraft,
     resetKey,
     canSave,
+    isSaving,
+    isDeleting,
     save: (): void => {
       void saveIfConfirmed()
     },

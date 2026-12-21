@@ -4,6 +4,7 @@ import {
   UNIVERSAL_ENTITIES_STORE,
   UNIVERSAL_SENTENCE_CREATED_AT_INDEX,
 } from '../../db/consts'
+import { runChunksWithProgress, showDbStep } from '../../db/progress/dbProgress'
 import { awaitRequest } from '../../db/utils'
 import { RecentSentenceQueue } from '../recent/consts'
 import type { RecentSlot } from '../recent/recentQueueTx'
@@ -28,8 +29,10 @@ const TextIndexNames = [
   UNIVERSAL_DOCUMENT_CREATED_AT_INDEX,
 ]
 const TextKeys = ['value', 'source']
+const REWRITE_PROGRESS_LABEL = '본문의 링크를 고치는 중'
 
 export async function rewriteLegacyPathsIn(transaction: IDBTransaction): Promise<number> {
+  showDbStep(REWRITE_PROGRESS_LABEL)
   const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
   const entities: UniversalEntity[] = []
   for (const indexName of TextIndexNames) {
@@ -69,15 +72,18 @@ async function createRewriteTextIn(
   const findMappedId: FindMappedId = (kind, legacyId) =>
     mappedIds.get(createMappingKey(kind, legacyId))
   const wordIds = new Map<string, string>()
-  for (const value of new Set(texts.flatMap(listWordPathValues))) {
-    if (await readUniversalWordIn(transaction, value)) {
-      continue
+  const values = Array.from(new Set(texts.flatMap(listWordPathValues)))
+  await runChunksWithProgress(REWRITE_PROGRESS_LABEL, values, async (chunk) => {
+    for (const value of chunk) {
+      if (await readUniversalWordIn(transaction, value)) {
+        continue
+      }
+      const wordId = await findUniversalWordIdIn(transaction, value)
+      if (wordId) {
+        wordIds.set(value, wordId)
+      }
     }
-    const wordId = await findUniversalWordIdIn(transaction, value)
-    if (wordId) {
-      wordIds.set(value, wordId)
-    }
-  }
+  })
   return (text) =>
     rewriteWordPaths(
       rewriteLegacyPaths(text, findMappedId, checkIsOwnAddress),

@@ -1,8 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { clearDbProgress, paintDbStep } from '../db/progress/dbProgress'
 import { exportBackup, importBackup } from './backup.service'
 import { downloadBackup } from './downloadBackup'
 import { parseBackup } from './utils'
 import { invalidateAllAcrossTabs } from '../query/invalidateAcrossTabs'
+
+const READ_PROGRESS_LABEL = '백업 파일을 읽는 중'
 
 interface BackupActions {
   isBusy: boolean
@@ -37,5 +40,10 @@ export function useBackupActions(): BackupActions {
 }
 
 async function readAndImport(file: File): Promise<void> {
-  await importBackup(parseBackup(await file.text()))
+  await paintDbStep(READ_PROGRESS_LABEL)
+  try {
+    await importBackup(parseBackup(await file.text()))
+  } finally {
+    clearDbProgress()
+  }
 }

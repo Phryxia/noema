@@ -6,14 +6,19 @@ import type { UniversalEdge } from '../types'
 import { checkIsUIMReference } from '../utils'
 
 type PathReader = (trieNodeId: string) => Promise<string>
+type WordValueRestorer = (wordIds: string[]) => Promise<(string | null)[]>
 
 export function restoreUniversalWordValuesIn(
   transaction: IDBTransaction,
   wordIds: string[],
 ): Promise<(string | null)[]> {
+  return createWordValueRestorer(transaction)(wordIds)
+}
+
+export function createWordValueRestorer(transaction: IDBTransaction): WordValueRestorer {
   const read = createEntityReader(transaction)
   const readPath = createPathReader(transaction, read)
-  return Promise.all(wordIds.map((wordId) => restoreValue(read, readPath, wordId)))
+  return (wordIds) => Promise.all(wordIds.map((wordId) => restoreValue(read, readPath, wordId)))
 }
 
 async function restoreValue(

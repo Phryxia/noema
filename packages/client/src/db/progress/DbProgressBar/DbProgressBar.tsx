@@ -8,12 +8,14 @@ export function DbProgressBar(): ReactElement | null {
   if (!progress) {
     return null
   }
+  const { label, done, total } = progress
   return (
     <div className={`pico ${styles.root}`} role="status">
       <small>
-        {progress.label} {progress.done.toLocaleString()} / {progress.total.toLocaleString()}
+        {label}
+        {total > 0 && ` ${done.toLocaleString()} / ${total.toLocaleString()}`}
       </small>
-      <progress value={progress.done} max={progress.total} />
+      {total > 0 ? <progress value={done} max={total} /> : <progress />}
     </div>
   )
 }

@@ -1,3 +1,6 @@
+import { UNIVERSAL_ENTITIES_STORE } from '../consts'
+import { awaitRequest } from '../utils'
+
 export interface DbProgress {
   label: string
   done: number
@@ -5,6 +8,7 @@ export interface DbProgress {
 }
 
 const PROGRESS_STEP = 500
+const PAINT_DELAY = 50
 
 let current: DbProgress | null = null
 const listeners = new Set<() => void>()
@@ -24,22 +28,60 @@ export function clearDbProgress(): void {
   setDbProgress(null)
 }
 
-export function runWritesWithProgress(label: string, writes: (() => IDBRequest)[]): void {
-  const total = writes.length
+export function clearDbProgressAfter(transaction: IDBTransaction): void {
+  transaction.addEventListener('complete', clearDbProgress)
+  transaction.addEventListener('abort', clearDbProgress)
+}
+
+export function showDbStep(label: string): void {
+  setDbProgress({ label, done: 0, total: 0 })
+}
+
+export function paintDbStep(label: string): Promise<void> {
+  showDbStep(label)
+  return new Promise((resolve) => {
+    setTimeout(resolve, PAINT_DELAY)
+  })
+}
+
+export async function paintDbStepIn(transaction: IDBTransaction, label: string): Promise<void> {
+  let isPainted = false
+  void paintDbStep(label).then(() => {
+    isPainted = true
+  })
+  const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
+  while (!isPainted) {
+    await awaitRequest(store.getKey(''))
+  }
+}
+
+export async function runChunksWithProgress<T>(
+  label: string,
+  items: T[],
+  runChunk: (chunk: T[]) => Promise<void>,
+): Promise<void> {
+  const total = items.length
   if (!total) {
     return
   }
   setDbProgress({ label, done: 0, total })
-  writes.forEach((write, index) => {
-    const request = write()
-    const done = index + 1
-    if (done % PROGRESS_STEP === 0 || done === total) {
-      request.onsuccess = (): void => setDbProgress({ label, done, total })
-    }
+  for (let start = 0; start < total; start += PROGRESS_STEP) {
+    const chunk = items.slice(start, start + PROGRESS_STEP)
+    await runChunk(chunk)
+    setDbProgress({ label, done: start + chunk.length, total })
+  }
+}
+
+export function runWritesWithProgress(
+  label: string,
+  writes: (() => IDBRequest)[],
+): Promise<void> {
+  return runChunksWithProgress(label, writes, async (chunk) => {
+    await Promise.all(chunk.map((write) => awaitRequest(write())))
   })
 }
 
-function setDbProgress(next: DbProgress | null): void {
+export function setDbProgress(next: DbProgress | null): void {
   current = next
   listeners.forEach((listener) => listener())
 }

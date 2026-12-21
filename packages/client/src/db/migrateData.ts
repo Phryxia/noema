@@ -8,7 +8,7 @@ import {
   WORD_VALUE_VERSION,
 } from './consts'
 import { clearAndBackfillCountLogs } from './countLog/backfill'
-import { clearDbProgress } from './progress/dbProgress'
+import { clearDbProgressAfter, showDbStep } from './progress/dbProgress'
 import { mergeTitlesIntoRecentSentences } from './documentTitle/mergeTitlesIntoRecentSentences'
 import { migrateDocumentTitles } from './documentTitle/migrateDocumentTitles'
 import { removeLegacyStoresIn } from './removeLegacyStoresIn'
@@ -18,10 +18,14 @@ import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
 import { rewriteLegacyPathsIn } from '../uim/legacy/rewriteLegacyPathsTx'
 import { backfillWordValuesIn } from '../uim/word/backfillWordValuesTx'
 
+const UPGRADE_LABEL = '저장소를 새 버전으로 바꾸는 중'
+
 export async function migrateData(
   transaction: IDBTransaction,
   oldVersion: number,
 ): Promise<void> {
+  clearDbProgressAfter(transaction)
+  showDbStep(UPGRADE_LABEL)
   if (oldVersion < UNIVERSAL_FLIP_VERSION) {
     await convertToUniversal(transaction, oldVersion)
   }
@@ -29,15 +33,12 @@ export async function migrateData(
     await rewriteLegacyPathsIn(transaction)
   }
   if (oldVersion < WORD_VALUE_VERSION) {
-    try {
-      await backfillWordValuesIn(transaction)
-    } finally {
-      clearDbProgress()
-    }
+    await backfillWordValuesIn(transaction)
   }
   if (oldVersion < LEGACY_STORE_REMOVAL_VERSION) {
     removeLegacyStoresIn(transaction)
   }
+  showDbStep(UPGRADE_LABEL)
 }
 
 async function convertToUniversal(
@@ -47,13 +48,9 @@ async function convertToUniversal(
   if (oldVersion < RETIRED_RELATION_REMOVAL_VERSION) {
     await migrateLegacyStores(transaction, oldVersion)
   }
-  try {
-    await convertLegacyDataIn(transaction, await loadLegacyRecordsIn(transaction))
-    await convertLegacySideStoresIn(transaction)
-    await clearAndBackfillCountLogs(transaction)
-  } finally {
-    clearDbProgress()
-  }
+  await convertLegacyDataIn(transaction, await loadLegacyRecordsIn(transaction))
+  await convertLegacySideStoresIn(transaction)
+  await clearAndBackfillCountLogs(transaction)
 }
 
 async function migrateLegacyStores(

@@ -7,7 +7,7 @@ import {
   WORD_META_STORE,
   WORD_NODES_STORE,
 } from '../../db/consts'
-import { runWritesWithProgress } from '../../db/progress/dbProgress'
+import { paintDbStepIn, runWritesWithProgress } from '../../db/progress/dbProgress'
 import { awaitRequest } from '../../db/utils'
 import type { UniversalEntity } from '../types'
 import { WORD_TRIE_ROOT_ID_KEY } from '../word/consts'
@@ -31,9 +31,10 @@ export async function convertLegacyDataIn(
   transaction: IDBTransaction,
   records: LegacyRecords,
 ): Promise<LegacyConversionReport> {
+  await paintDbStepIn(transaction, CONVERSION_PROGRESS_LABEL)
   const state = await loadStateIn(transaction)
   const report = convertLegacyRecords(state, records)
-  flushStateIn(transaction, state)
+  await flushStateIn(transaction, state)
   return report
 }
 
@@ -80,10 +81,10 @@ async function loadTextsIn(
   return texts.map((text, index) => ({ legacyId: Number(legacyIds[index]), text }))
 }
 
-function flushStateIn(
+async function flushStateIn(
   transaction: IDBTransaction,
   { graph, newMappings }: LegacyConversionState,
-): void {
+): Promise<void> {
   const entityStore = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
   const mapStore = transaction.objectStore(LEGACY_ID_MAP_STORE)
   const writes: (() => IDBRequest)[] = []
@@ -94,7 +95,7 @@ function flushStateIn(
     }
   })
   newMappings.forEach((mapping) => writes.push(() => mapStore.put(mapping)))
-  runWritesWithProgress(CONVERSION_PROGRESS_LABEL, writes)
+  await runWritesWithProgress(CONVERSION_PROGRESS_LABEL, writes)
   if (graph.rootId !== undefined) {
     transaction.objectStore(WORD_META_STORE).put(graph.rootId, WORD_TRIE_ROOT_ID_KEY)
   }

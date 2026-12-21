@@ -1,9 +1,10 @@
 import type { ReactElement } from 'react'
-import { useLongDbProgress } from '../useLongDbProgress'
+import { useSyncExternalStore } from 'react'
+import { getDbProgress, subscribeDbProgress } from '../dbProgress'
 import styles from './DbProgressBar.module.css'
 
 export function DbProgressBar(): ReactElement | null {
-  const progress = useLongDbProgress()
+  const progress = useSyncExternalStore(subscribeDbProgress, getDbProgress)
   if (!progress) {
     return null
   }

@@ -1,0 +1,13 @@
+.root {
+  .caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: calc(var(--pico-spacing) * 0.75);
+    font-variant-numeric: tabular-nums;
+  }
+
+  progress {
+    margin-bottom: 0;
+  }
+}

@@ -31,29 +31,29 @@ export function SentenceWriter({
 }: SentenceWriterProps): ReactElement {
   const initialTags = createInitialTagValues(tags)
   const { showResults, dialog } = useTagResults()
-  const { draft, setDraft, resetKey, canSave, isSaving, isDeleting, save, remove } =
-    useWriterForm<SentenceDraft, TagResult[]>({
-      isEditable,
-      isEditing: !!sentence,
-      initialDraft: {
-        value: sentence?.value ?? '',
-        source: sentence?.source ?? '',
-        tags: initialTags,
-      },
-      confirmSave: sentence
-        ? (next): Promise<boolean> => confirmIfBodyChanged(next, sentence)
-        : undefined,
-      saveDraft: (next): Promise<TagResult[]> => submitSentence(sentence, tags, next),
-      saveSuccessMessage: '문장을 저장했습니다',
-      deleteItem: sentence
-        ? (): Promise<void> => deleteSentence(sentence.sentenceId)
-        : undefined,
-      deleteSuccessMessage: '문장을 삭제했습니다',
-      invalidateQueries: invalidateRelationQueries,
-      changedConcern: 'sentence',
-      onSaved: showResults,
-      onDeleted: onDelete,
-    })
+  const { draft, setDraft, resetKey, canSave, save, remove } = useWriterForm<
+    SentenceDraft,
+    TagResult[]
+  >({
+    isEditable,
+    isEditing: !!sentence,
+    initialDraft: {
+      value: sentence?.value ?? '',
+      source: sentence?.source ?? '',
+      tags: initialTags,
+    },
+    confirmSave: sentence
+      ? (next): Promise<boolean> => confirmIfBodyChanged(next, sentence)
+      : undefined,
+    saveDraft: (next): Promise<TagResult[]> => submitSentence(sentence, tags, next),
+    saveSuccessMessage: '문장을 저장했습니다',
+    deleteItem: sentence ? (): Promise<void> => deleteSentence(sentence.sentenceId) : undefined,
+    deleteSuccessMessage: '문장을 삭제했습니다',
+    invalidateQueries: invalidateRelationQueries,
+    changedConcern: 'sentence',
+    onSaved: showResults,
+    onDeleted: onDelete,
+  })
   const handleTagsChange = useCallback(
     (nextTags: string[]) => setDraft((current) => ({ ...current, tags: nextTags })),
     [setDraft],
@@ -84,13 +84,7 @@ export function SentenceWriter({
         onChange={handleTagsChange}
       />
       {isEditable && (
-        <WriterActions
-          isEditing={!!sentence}
-          canSave={canSave}
-          isSaving={isSaving}
-          isDeleting={isDeleting}
-          onDelete={remove}
-        />
+        <WriterActions isEditing={!!sentence} canSave={canSave} onDelete={remove} />
       )}
       {dialog}
     </form>

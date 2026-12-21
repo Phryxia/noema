@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
+import { LateLoader } from './LateLoader'
 import { PageNavigator } from '../recent/RecentListPage/PageNavigator'
 import { RECENT_PAGE_SIZE } from '../recent/consts'
 import { useExploredPagination } from '../qna/search/useExploredPagination'
@@ -36,7 +37,7 @@ export function PagedSection<TEntry>({
     if (!isLoaderVisible) {
       return null
     }
-    return <p aria-busy="true" />
+    return <LateLoader />
   }
   if (error) {
     return <p role="alert">목록을 불러오지 못했습니다. {error.message}</p>

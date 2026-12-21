@@ -1,11 +1,11 @@
 import { UNIVERSAL_ENTITIES_STORE } from '../consts'
-import { setDbProgress } from '../progress/dbProgress'
+import { DbSteps } from '../progress/consts'
+import { showDbStep } from '../progress/dbProgress'
 import { awaitRequest } from '../utils'
 import { createEmptyLog, createLog, getBinDate } from './binning'
 import { CountIndexNames, CountKinds, CountStoreNames, CountStores, TimeUnits } from './consts'
 import type { CountKind, CountLog, TimeUnit } from './types'
 
-const COUNT_PROGRESS_LABEL = '통계를 다시 세는 중'
 const COUNT_PROGRESS_STEP = 500
 
 export function clearAndBackfillCountLogs(transaction: IDBTransaction): Promise<void> {
@@ -29,7 +29,7 @@ async function backfillCountLogs(transaction: IDBTransaction): Promise<void> {
     await forEachCreatedAt(store.index(CountIndexNames[kind]), (createdAt) => {
       done += 1
       if (done % COUNT_PROGRESS_STEP === 0) {
-        setDbProgress({ label: COUNT_PROGRESS_LABEL, done, total })
+        showDbStep(DbSteps.countStatistics, done, total)
       }
       TimeUnits.forEach((unit) => addToBin(binsByUnit[unit], unit, createdAt, kind))
     })

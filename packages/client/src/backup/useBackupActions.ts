@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { clearDbProgress, paintDbStep } from '../db/progress/dbProgress'
-import { exportBackup, importBackup } from './backup.service'
+import { openNoemaDB } from '../db/openNoemaDB'
+import { DbSteps } from '../db/progress/consts'
+import { beginDbJob, clearDbProgress, paintDbStep } from '../db/progress/dbProgress'
+import { exportBackup, IMPORT_TITLE, importBackup } from './backup.service'
 import { downloadBackup } from './downloadBackup'
 import { parseBackup } from './utils'
 import { invalidateAllAcrossTabs } from '../query/invalidateAcrossTabs'
 
-const READ_PROGRESS_LABEL = '백업 파일을 읽는 중'
-const FILE_PROGRESS_LABEL = '백업 파일을 만드는 중'
+const EXPORT_TITLE = '백업을 내보내고 있습니다'
 
 interface BackupActions {
   isBusy: boolean
@@ -40,9 +41,11 @@ export function useBackupActions(): BackupActions {
 }
 
 async function exportToDownload(): Promise<void> {
+  await openNoemaDB()
+  beginDbJob(EXPORT_TITLE, [DbSteps.readStores, DbSteps.encodeBackup, DbSteps.createBackupFile])
   try {
     const backup = await exportBackup()
-    await paintDbStep(FILE_PROGRESS_LABEL)
+    await paintDbStep(DbSteps.createBackupFile)
     downloadBackup(backup)
   } finally {
     clearDbProgress()
@@ -50,7 +53,9 @@ async function exportToDownload(): Promise<void> {
 }
 
 async function readAndImport(file: File): Promise<void> {
-  await paintDbStep(READ_PROGRESS_LABEL)
+  await openNoemaDB()
+  beginDbJob(IMPORT_TITLE, [DbSteps.readBackupFile])
+  await paintDbStep(DbSteps.readBackupFile)
   try {
     await importBackup(parseBackup(await file.text()))
   } finally {

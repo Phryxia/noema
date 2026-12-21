@@ -1,0 +1,9 @@
+.actions {
+  > button[type='button'] {
+    flex: 1 1 0;
+  }
+}
+
+.progress {
+  min-height: 3.5rem;
+}

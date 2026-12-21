@@ -39,29 +39,29 @@ export function DocumentWriter({
   const initialTitle = title?.sentence.value ?? ''
   const initialTags = createInitialTagValues(tags)
   const { showResults, dialog } = useTagResults()
-  const { draft, setDraft, resetKey, canSave, isSaving, isDeleting, save, remove } =
-    useWriterForm<DocumentDraft, TagResult[]>({
-      isEditable,
-      isEditing: !!document,
-      initialDraft: {
-        title: initialTitle,
-        value: document?.value ?? '',
-        source: document?.source ?? '',
-        tags: initialTags,
-      },
-      checkIsComplete: (target): boolean => !!target.title && !!target.value,
-      saveDraft: (next): Promise<TagResult[]> =>
-        submitDocument(document, initialTitle, tags, next),
-      saveSuccessMessage: '문서를 저장했습니다',
-      deleteItem: document
-        ? (): Promise<void> => deleteDocument(document.documentId)
-        : undefined,
-      deleteSuccessMessage: '문서를 삭제했습니다',
-      invalidateQueries: invalidateRelationQueries,
-      changedConcern: 'document',
-      onSaved: showResults,
-      onDeleted: onDelete,
-    })
+  const { draft, setDraft, resetKey, canSave, save, remove } = useWriterForm<
+    DocumentDraft,
+    TagResult[]
+  >({
+    isEditable,
+    isEditing: !!document,
+    initialDraft: {
+      title: initialTitle,
+      value: document?.value ?? '',
+      source: document?.source ?? '',
+      tags: initialTags,
+    },
+    checkIsComplete: (target): boolean => !!target.title && !!target.value,
+    saveDraft: (next): Promise<TagResult[]> =>
+      submitDocument(document, initialTitle, tags, next),
+    saveSuccessMessage: '문서를 저장했습니다',
+    deleteItem: document ? (): Promise<void> => deleteDocument(document.documentId) : undefined,
+    deleteSuccessMessage: '문서를 삭제했습니다',
+    invalidateQueries: invalidateRelationQueries,
+    changedConcern: 'document',
+    onSaved: showResults,
+    onDeleted: onDelete,
+  })
   const handleTagsChange = useCallback(
     (nextTags: string[]) => setDraft((current) => ({ ...current, tags: nextTags })),
     [setDraft],
@@ -134,13 +134,7 @@ export function DocumentWriter({
         onChange={handleTagsChange}
       />
       {isEditable && (
-        <WriterActions
-          isEditing={!!document}
-          canSave={canSave}
-          isSaving={isSaving}
-          isDeleting={isDeleting}
-          onDelete={remove}
-        />
+        <WriterActions isEditing={!!document} canSave={canSave} onDelete={remove} />
       )}
       {dialog}
     </form>

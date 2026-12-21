@@ -71,7 +71,7 @@ export function WordWriter({ isEditable }: WordWriterProps): ReactElement {
               className={cx('save-button')}
               type="submit"
               disabled={!isSaveable}
-              aria-busy={isChecking || isPending}
+              aria-busy={isChecking}
             >
               {!isChecking && '저장'}
             </button>

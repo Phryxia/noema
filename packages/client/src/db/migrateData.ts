@@ -10,7 +10,9 @@ import {
 } from './consts'
 import { awaitRequest } from './utils'
 import { clearAndBackfillCountLogs } from './countLog/backfill'
-import { clearDbProgressAfter, showDbStep } from './progress/dbProgress'
+import { DbSteps, LegacyConversionSteps } from './progress/consts'
+import type { DbStep } from './progress/consts'
+import { beginDbJob, clearDbProgressAfter, showDbStep } from './progress/dbProgress'
 import { mergeTitlesIntoRecentSentences } from './documentTitle/mergeTitlesIntoRecentSentences'
 import { migrateDocumentTitles } from './documentTitle/migrateDocumentTitles'
 import { removeLegacyStoresIn } from './removeLegacyStoresIn'
@@ -20,14 +22,16 @@ import { convertLegacySideStoresIn } from '../uim/legacy/convertSideStoresTx'
 import { rewriteLegacyPathsIn } from '../uim/legacy/rewriteLegacyPathsTx'
 import { backfillWordValuesIn } from '../uim/word/backfillWordValuesTx'
 
-const UPGRADE_LABEL = '저장소를 새 버전으로 바꾸는 중'
+const UPGRADE_TITLE = '데이터를 새 버전에 맞추고 있습니다'
 
 export async function migrateData(
   transaction: IDBTransaction,
   oldVersion: number,
 ): Promise<void> {
   clearDbProgressAfter(transaction)
-  showDbStep(UPGRADE_LABEL)
+  if (oldVersion > 0) {
+    beginDbJob(UPGRADE_TITLE, listUpgradeSteps(oldVersion))
+  }
   await awaitRequest(transaction.objectStore(UNIVERSAL_ENTITIES_STORE).getKey(''))
   if (oldVersion < UNIVERSAL_FLIP_VERSION) {
     await convertToUniversal(transaction, oldVersion)
@@ -41,7 +45,21 @@ export async function migrateData(
   if (oldVersion < LEGACY_STORE_REMOVAL_VERSION) {
     removeLegacyStoresIn(transaction)
   }
-  showDbStep(UPGRADE_LABEL)
+  showDbStep(DbSteps.commit)
+}
+
+function listUpgradeSteps(oldVersion: number): DbStep[] {
+  const steps: DbStep[] = [DbSteps.prepareUpgrade]
+  if (oldVersion < UNIVERSAL_FLIP_VERSION) {
+    steps.push(...LegacyConversionSteps, DbSteps.moveSideStores, DbSteps.countStatistics)
+  }
+  if (oldVersion < LEGACY_PATH_REWRITE_VERSION) {
+    steps.push(DbSteps.rewriteLinks)
+  }
+  if (oldVersion < WORD_VALUE_VERSION) {
+    steps.push(DbSteps.fillWordValues)
+  }
+  return [...steps, DbSteps.commit]
 }
 
 async function convertToUniversal(

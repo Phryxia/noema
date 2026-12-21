@@ -7,6 +7,7 @@ import {
   WORD_META_STORE,
   WORD_NODES_STORE,
 } from '../../db/consts'
+import { DbSteps } from '../../db/progress/consts'
 import { paintDbStepIn, runWritesWithProgress, showDbStep } from '../../db/progress/dbProgress'
 import { awaitRequest } from '../../db/utils'
 import type { UniversalEntity } from '../types'
@@ -25,9 +26,6 @@ import type {
   LegacyTrieNode,
 } from './types'
 
-const LOAD_PROGRESS_LABEL = '옛 데이터를 읽는 중'
-const CONVERSION_PROGRESS_LABEL = '범용 틀로 바꾸는 중'
-const WRITE_PROGRESS_LABEL = '바꾼 데이터를 쓰는 중'
 const EmptyReport: LegacyConversionReport = {
   words: 0,
   sentences: 0,
@@ -41,15 +39,19 @@ export async function convertLegacyDataIn(
   transaction: IDBTransaction,
   records: LegacyRecords,
 ): Promise<LegacyConversionReport> {
-  if (Object.values(records).every((items: unknown[]) => !items.length)) {
+  if (!checkHasLegacyRecords(records)) {
     return EmptyReport
   }
-  showDbStep(LOAD_PROGRESS_LABEL)
+  showDbStep(DbSteps.loadLegacy)
   const state = await loadStateIn(transaction)
-  await paintDbStepIn(transaction, CONVERSION_PROGRESS_LABEL)
+  await paintDbStepIn(transaction, DbSteps.convertLegacy)
   const report = convertLegacyRecords(state, records)
   await flushStateIn(transaction, state)
   return report
+}
+
+export function checkHasLegacyRecords(records: LegacyRecords): boolean {
+  return Object.values(records).some((items: unknown[]) => items.length > 0)
 }
 
 async function loadStateIn(transaction: IDBTransaction): Promise<LegacyConversionState> {
@@ -73,7 +75,7 @@ async function loadStateIn(transaction: IDBTransaction): Promise<LegacyConversio
 }
 
 export async function loadLegacyRecordsIn(transaction: IDBTransaction): Promise<LegacyRecords> {
-  showDbStep(LOAD_PROGRESS_LABEL)
+  showDbStep(DbSteps.loadLegacy)
   return {
     trieNodes: await awaitRequest<LegacyTrieNode[]>(
       transaction.objectStore(WORD_NODES_STORE).getAll(),
@@ -110,7 +112,7 @@ async function flushStateIn(
     }
   })
   newMappings.forEach((mapping) => writes.push(() => mapStore.put(mapping)))
-  await runWritesWithProgress(WRITE_PROGRESS_LABEL, writes)
+  await runWritesWithProgress(DbSteps.writeConverted, writes)
   if (graph.rootId !== undefined) {
     transaction.objectStore(WORD_META_STORE).put(graph.rootId, WORD_TRIE_ROOT_ID_KEY)
   }

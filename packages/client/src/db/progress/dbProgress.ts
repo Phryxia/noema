@@ -1,8 +1,14 @@
 import { UNIVERSAL_ENTITIES_STORE } from '../consts'
 import { awaitRequest } from '../utils'
+import type { DbStep } from './consts'
 
-export interface DbProgress {
-  label: string
+interface DbJob {
+  title: string
+  steps: DbStep[]
+}
+
+export interface DbProgress extends DbJob {
+  step: DbStep
   done: number
   total: number
 }
@@ -10,6 +16,7 @@ export interface DbProgress {
 const PROGRESS_STEP = 500
 const PAINT_DELAY = 50
 
+let job: DbJob | null = null
 let current: DbProgress | null = null
 const listeners = new Set<() => void>()
 
@@ -24,8 +31,14 @@ export function getDbProgress(): DbProgress | null {
   return current
 }
 
+export function beginDbJob(title: string, steps: DbStep[]): void {
+  job = { title, steps }
+  showDbStep(steps[0])
+}
+
 export function clearDbProgress(): void {
-  setDbProgress(null)
+  job = null
+  publish(null)
 }
 
 export function clearDbProgressAfter(transaction: IDBTransaction): void {
@@ -33,20 +46,22 @@ export function clearDbProgressAfter(transaction: IDBTransaction): void {
   transaction.addEventListener('abort', clearDbProgress)
 }
 
-export function showDbStep(label: string): void {
-  setDbProgress({ label, done: 0, total: 0 })
+export function showDbStep(step: DbStep, done = 0, total = 0): void {
+  if (job) {
+    publish({ ...job, step, done, total })
+  }
 }
 
-export function paintDbStep(label: string): Promise<void> {
-  showDbStep(label)
+export function paintDbStep(step: DbStep): Promise<void> {
+  showDbStep(step)
   return new Promise((resolve) => {
     setTimeout(resolve, PAINT_DELAY)
   })
 }
 
-export async function paintDbStepIn(transaction: IDBTransaction, label: string): Promise<void> {
+export async function paintDbStepIn(transaction: IDBTransaction, step: DbStep): Promise<void> {
   let isPainted = false
-  void paintDbStep(label).then(() => {
+  void paintDbStep(step).then(() => {
     isPainted = true
   })
   const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
@@ -62,7 +77,7 @@ export function yieldToPaint(): Promise<void> {
 }
 
 export async function runChunksWithProgress<T>(
-  label: string,
+  step: DbStep,
   items: T[],
   runChunk: (chunk: T[]) => Promise<void>,
 ): Promise<void> {
@@ -70,24 +85,24 @@ export async function runChunksWithProgress<T>(
   if (!total) {
     return
   }
-  setDbProgress({ label, done: 0, total })
+  showDbStep(step, 0, total)
   for (let start = 0; start < total; start += PROGRESS_STEP) {
     const chunk = items.slice(start, start + PROGRESS_STEP)
     await runChunk(chunk)
-    setDbProgress({ label, done: start + chunk.length, total })
+    showDbStep(step, start + chunk.length, total)
   }
 }
 
 export function runWritesWithProgress(
-  label: string,
+  step: DbStep,
   writes: (() => IDBRequest)[],
 ): Promise<void> {
-  return runChunksWithProgress(label, writes, async (chunk) => {
+  return runChunksWithProgress(step, writes, async (chunk) => {
     await Promise.all(chunk.map((write) => awaitRequest(write())))
   })
 }
 
-export function setDbProgress(next: DbProgress | null): void {
+function publish(next: DbProgress | null): void {
   current = next
   listeners.forEach((listener) => listener())
 }

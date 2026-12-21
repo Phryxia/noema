@@ -4,6 +4,7 @@ import {
   UNIVERSAL_ENTITIES_STORE,
   UNIVERSAL_SENTENCE_CREATED_AT_INDEX,
 } from '../../db/consts'
+import { DbSteps } from '../../db/progress/consts'
 import { runChunksWithProgress, showDbStep } from '../../db/progress/dbProgress'
 import { awaitRequest } from '../../db/utils'
 import { RecentSentenceQueue } from '../recent/consts'
@@ -29,10 +30,9 @@ const TextIndexNames = [
   UNIVERSAL_DOCUMENT_CREATED_AT_INDEX,
 ]
 const TextKeys = ['value', 'source']
-const REWRITE_PROGRESS_LABEL = '본문의 링크를 고치는 중'
 
 export async function rewriteLegacyPathsIn(transaction: IDBTransaction): Promise<number> {
-  showDbStep(REWRITE_PROGRESS_LABEL)
+  showDbStep(DbSteps.rewriteLinks)
   const store = transaction.objectStore(UNIVERSAL_ENTITIES_STORE)
   const entities: UniversalEntity[] = []
   for (const indexName of TextIndexNames) {
@@ -73,7 +73,7 @@ async function createRewriteTextIn(
     mappedIds.get(createMappingKey(kind, legacyId))
   const wordIds = new Map<string, string>()
   const values = Array.from(new Set(texts.flatMap(listWordPathValues)))
-  await runChunksWithProgress(REWRITE_PROGRESS_LABEL, values, async (chunk) => {
+  await runChunksWithProgress(DbSteps.rewriteLinks, values, async (chunk) => {
     for (const value of chunk) {
       if (await readUniversalWordIn(transaction, value)) {
         continue

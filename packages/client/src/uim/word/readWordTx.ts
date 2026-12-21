@@ -3,6 +3,7 @@ import { checkIsUIMReference } from '../utils'
 
 export interface UniversalWord {
   id: string
+  value: string | null
   trieNodeId: string | null
   createdAt: Date
   modifiedAt?: Date
@@ -19,6 +20,7 @@ export async function readUniversalWordIn(
   const { props } = entity
   const word: UniversalWord = {
     id: wordId,
+    value: typeof props.value === 'string' ? props.value : null,
     trieNodeId: checkIsUIMReference(props.trieNode) ? props.trieNode.id : null,
     createdAt: new Date(String(props.wordCreatedAt)),
   }

@@ -46,12 +46,12 @@ export async function getWordNode(wordId: string): Promise<WordNode | null> {
   const db = await openNoemaDB()
   const transaction = db.transaction(WordStoreNames)
   const found = await readUniversalWordIn(transaction, wordId)
-  const value = found ? await restoreUniversalWordValueIn(transaction, wordId) : null
-  if (!found || value === null) {
+  if (!found) {
     return null
   }
-  const { id, ...rest } = found
-  return { nodeId: id, value, ...rest }
+  const { id, value, ...rest } = found
+  const word = value ?? (await restoreUniversalWordValueIn(transaction, wordId))
+  return word === null ? null : { nodeId: id, value: word, ...rest }
 }
 
 export async function findWordRedirectId(wordOrId: string): Promise<string | null> {

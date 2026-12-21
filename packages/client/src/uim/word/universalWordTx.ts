@@ -90,6 +90,10 @@ export async function renameUniversalWordIn(
     throw new Error(`단어 정점이 아니다: ${wordId}`)
   }
   const occupantWordId = await findUniversalWordIdIn(transaction, value)
+  if (occupantWordId === wordId && word?.props.value !== value) {
+    await setPropsIn(transaction, wordId, { value, modifiedAt: modifiedAt.toISOString() })
+    return { isRenamed: true, occupantWordId: null }
+  }
   if (occupantWordId !== null) {
     return {
       isRenamed: false,

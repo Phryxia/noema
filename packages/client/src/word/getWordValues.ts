@@ -1,6 +1,6 @@
 import { openNoemaDB } from '../db/openNoemaDB'
 import { UniversalWordStoreNames } from '../uim/word/consts'
-import { restoreUniversalWordValuesIn } from '../uim/word/restoreWordValuesTx'
+import { readUniversalWordValuesIn } from '../uim/word/readWordValuesTx'
 
 export async function getWordValues(nodeIds: string[]): Promise<string[]> {
   if (!nodeIds.length) {
@@ -8,6 +8,6 @@ export async function getWordValues(nodeIds: string[]): Promise<string[]> {
   }
   const db = await openNoemaDB()
   const transaction = db.transaction(UniversalWordStoreNames)
-  const values = await restoreUniversalWordValuesIn(transaction, nodeIds)
+  const values = await readUniversalWordValuesIn(transaction, nodeIds)
   return values.map((value) => value ?? '')
 }

@@ -35,7 +35,10 @@ export function EntityResultTable({
       </thead>
       <tbody>
         {entries.map((entity) => (
-          <tr key={entity.id} onClick={selection && ((): void => selection.onSelect(entity.id))}>
+          <tr
+            key={entity.id}
+            onClick={selection && ((): void => selection.onSelect(entity.id))}
+          >
             {selection && (
               <td className={cx('narrow')}>
                 <input

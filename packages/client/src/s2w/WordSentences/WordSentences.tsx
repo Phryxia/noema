@@ -21,7 +21,6 @@ export function WordSentences({ wordId }: WordSentencesProps): ReactElement {
     <PagedSection
       title="단어를 추출한 문장"
       state={{ entries: data ?? [], isPending, error }}
-      isLoaderVisible={false}
       renderTable={(pageEntries) => <S2wTable entries={pageEntries} hiddenColumn="word" />}
     />
   )

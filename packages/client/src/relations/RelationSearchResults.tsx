@@ -26,14 +26,12 @@ export function RelationSearchResults({
       <PagedSection
         title="정확히 일치"
         state={exact}
-        isLoaderVisible
         resetKey={resetKey}
         renderTable={(pageEntries) => <RelationsTable entries={pageEntries} keyword={query} />}
       />
       <PagedSection
         title="부분 일치"
         state={partial}
-        isLoaderVisible={!exact.isPending}
         resetKey={resetKey}
         renderTable={(pageEntries) => <RelationsTable entries={pageEntries} keyword={query} />}
       />

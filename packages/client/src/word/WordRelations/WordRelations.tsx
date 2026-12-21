@@ -31,7 +31,6 @@ export function WordRelations({ wordId, word }: WordRelationsProps): ReactElemen
     <PagedSection
       title="연관 관계"
       state={{ entries, isPending, error }}
-      isLoaderVisible
       emptyMessage="연관된 관계가 없습니다."
       header={
         <TypeFilterField

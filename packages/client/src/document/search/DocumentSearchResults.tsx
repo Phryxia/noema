@@ -19,7 +19,6 @@ export function DocumentSearchResults({
   return (
     <PagedSection
       state={state}
-      isLoaderVisible
       emptyMessage="일치하는 내용이 없습니다."
       resetKey={`${query}|${createRangeKey(range)}`}
       renderTable={(pageEntries) => (

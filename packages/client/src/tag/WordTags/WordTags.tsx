@@ -21,7 +21,6 @@ export function WordTags({ wordId }: WordTagsProps): ReactElement {
     <PagedSection
       title="태그된 문장/문서"
       state={{ entries: data ?? [], isPending, error }}
-      isLoaderVisible={false}
       renderTable={(pageEntries) => <TagTable entries={pageEntries} hiddenColumn="word" />}
     />
   )

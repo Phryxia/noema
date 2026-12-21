@@ -26,10 +26,9 @@ export function useDocumentSearch(
     () => mergeSearchEntries(titles.data, values.data),
     [titles.data, values.data],
   )
-  const isSettled = !titles.isPending && !values.isPending
   return {
     entries,
-    isPending: !isSettled && !entries.length,
+    isPending: titles.isPending || values.isPending,
     error: titles.error ?? values.error,
   }
 }

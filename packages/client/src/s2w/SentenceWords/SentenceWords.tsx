@@ -38,7 +38,6 @@ export function SentenceWords({ sentence }: SentenceWordsProps): ReactElement {
       <PagedSection
         title="연관 단어"
         state={{ entries, isPending, error }}
-        isLoaderVisible
         renderTable={(pageEntries) => (
           <S2wTable entries={pageEntries} hiddenColumn="sentence" onDelete={deleteEntry} />
         )}

@@ -22,7 +22,6 @@ export function SentenceDocuments({ sentenceId }: SentenceDocumentsProps): React
     <PagedSection
       title="연결된 문서"
       state={{ entries: data ?? [], isPending, error }}
-      isLoaderVisible={false}
       renderTable={(pageEntries) => <D2sTable entries={pageEntries} hiddenColumn="sentence" />}
     />
   )

@@ -60,7 +60,6 @@ export function BiRelationTool(): ReactElement {
         <PagedSection
           title="목록"
           state={{ entries, isPending, error }}
-          isLoaderVisible
           emptyMessage="쌍방관계가 없습니다."
           renderTable={renderEditors}
         />

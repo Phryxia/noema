@@ -26,14 +26,12 @@ export function BiRelationSearchResults({
       <PagedSection
         title="정확히 일치"
         state={{ entries: matches.exact, isPending, error }}
-        isLoaderVisible
         resetKey={query}
         renderTable={renderEditors}
       />
       <PagedSection
         title="부분 일치"
         state={{ entries: matches.partial, isPending, error }}
-        isLoaderVisible={false}
         resetKey={query}
         renderTable={renderEditors}
       />

@@ -28,7 +28,6 @@ export function DocumentSentences({ document }: DocumentSentencesProps): ReactEl
       <PagedSection
         title="연결된 문장"
         state={{ entries, isPending, error }}
-        isLoaderVisible
         renderTable={(pageEntries) => (
           <D2sTable entries={pageEntries} hiddenColumn="document" />
         )}

@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { LateLoader } from './LateLoader'
+import styles from './PagedSection.module.css'
 import { PageNavigator } from '../recent/RecentListPage/PageNavigator'
 import { RECENT_PAGE_SIZE } from '../recent/consts'
 import { useExploredPagination } from '../qna/search/useExploredPagination'
@@ -13,7 +14,6 @@ export interface PagedState<TEntry> {
 interface PagedSectionProps<TEntry> {
   title?: string
   state: PagedState<TEntry>
-  isLoaderVisible: boolean
   emptyMessage?: string
   header?: ReactNode
   resetKey?: string
@@ -23,7 +23,6 @@ interface PagedSectionProps<TEntry> {
 export function PagedSection<TEntry>({
   title,
   state,
-  isLoaderVisible,
   emptyMessage,
   header,
   resetKey,
@@ -34,10 +33,11 @@ export function PagedSection<TEntry>({
   const { currentPage, pagination, goToPage } = useExploredPagination(totalPages, resetKey)
 
   if (isPending) {
-    if (!isLoaderVisible) {
-      return null
-    }
-    return <LateLoader />
+    return (
+      <div className={styles.pending}>
+        <LateLoader />
+      </div>
+    )
   }
   if (error) {
     return <p role="alert">목록을 불러오지 못했습니다. {error.message}</p>

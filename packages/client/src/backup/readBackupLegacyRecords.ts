@@ -1,4 +1,9 @@
-import { DOCUMENTS_STORE, RELATIONS_STORE, SENTENCES_STORE, WORD_NODES_STORE } from '../db/consts'
+import {
+  DOCUMENTS_STORE,
+  RELATIONS_STORE,
+  SENTENCES_STORE,
+  WORD_NODES_STORE,
+} from '../db/consts'
 import type {
   LegacyRecords,
   LegacyRelation,

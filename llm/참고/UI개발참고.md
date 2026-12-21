@@ -64,6 +64,9 @@ conditional 빌드는 selector 앞에 `.pico`가 붙어 specificity가 한 단�
 - **차트 4개를 한 행에**: `flex-wrap` + `flex: 1 1 14rem`, 미디어 쿼리 없음.
   출처: [2026-07-23 통계](../일지/2026-07-23-통계와-총-보유의-불일치-제거.md), [2026-08-16 통합 목록](../일지/2026-08-16-관계-히스토리-통합-페이지-relations.md), [2026-07-23 좁은 폭](../일지/2026-07-23-최근-목록-표의-좁은-폭-대응.md), [2026-07-22 문장 입력기](../일지/2026-07-22-문장-입력기와-개별-문장-페이지.md), [2026-07-29 탐색](../일지/2026-07-29-탐색-페이지.md)
 
+- **최대 건수가 정해진 목록은 불러오는 동안 그만큼 자리를 잡는다**(사용자 지시). `shared/ReservedSpace`에 `isPending`과 최대 건수의 스켈레톤을 준다. 스켈레톤은 실제 목록과 같은 마크업과 클래스에 `SkeletonBox`를 넣어 높이를 맞춘다.
+  출처: [2026-12-21](../일지/2026-12-21-최대-건수만큼-자리-잡기.md)
+
 # 관용 마크업
 
 - **입력 + 버튼 한 줄**: `<fieldset role="group">` 안에 `input`/`select`와 `button`을 나란히 둔다. pico만으로 테두리가 붙은 한 덩어리가 된다.
@@ -84,7 +87,7 @@ conditional 빌드는 selector 앞에 `.pico`가 붙어 specificity가 한 단�
 
 # 공용 컴포넌트 위치
 
-`shared/`에는 `Dialog`(+`useDialogKeys`, `useDialogFocus`), `HighlightedText`, `MarkdownPreview`(markdown-it + KaTeX, [다이어리](../기능/다이어리.md)), `PagedSection`, `RadioGroup`, `ResultDialog`, `TypeFilterField`, `getRowToneClassName`, `RowTone.module.css`, `types.ts`(`Option<T>`)가 있다.
+`shared/`에는 `Dialog`(+`useDialogKeys`, `useDialogFocus`), `HighlightedText`, `MarkdownPreview`(markdown-it + KaTeX, [다이어리](../기능/다이어리.md)), `PagedSection`, `RadioGroup`, `ReservedSpace`(+`SkeletonBox`), `ResultDialog`, `TypeFilterField`, `getRowToneClassName`, `RowTone.module.css`, `types.ts`(`Option<T>`)가 있다.
 `utils/`에는 `focusFirstElement`, `focusNextElement`, `consts.ts`(`FOCUSABLE_SELECTOR`), `useThrottledValue`, `getErrorMessage`, `sliceSafely`, `computeCartesianProduct`가 있다.
 `writer/`에는 `WhitespaceEcho`, `SourceField`, `WriterActions`, `insertTabIfPressed`, `useWriterForm`이 있다.
 `Badge`/`Chip` 같은 범용 뱃지 컴포넌트는 없다. 뱃지 모양이 필요하면 `fieldset[role=group]` 조합을 쓴다.

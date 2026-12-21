@@ -1,8 +1,11 @@
 import type { ComponentType, ReactElement, ReactNode } from 'react'
 import { PageNavigator } from './PageNavigator'
 import { RangeSearchForm } from './RangeSearchForm'
+import styles from './RecentListSection.module.css'
+import { RecentTableSkeleton } from './RecentTableSkeleton'
 import type { RecentFilter, RecentRange, RecentSource } from '../types'
 import { useRecentPages } from '../useRecentPages'
+import { ReservedSpace } from '../../shared/ReservedSpace/ReservedSpace'
 
 export interface ListTableProps<TEntry> {
   entries: TEntry[]
@@ -62,13 +65,16 @@ export function RecentListSection<TEntry, TRow>({
         renderKeywordResults(keyword, range)
       ) : (
         <>
-          <RecentContent
-            isPending={isPending}
-            error={error}
-            entries={entries}
-            keyword={tableKeyword}
-            Table={Table}
-          />
+          <div className={styles.content}>
+            <ReservedSpace isPending={isPending} skeleton={<RecentTableSkeleton />}>
+              <RecentContent
+                error={error}
+                entries={entries}
+                keyword={tableKeyword}
+                Table={Table}
+              />
+            </ReservedSpace>
+          </div>
           <PageNavigator
             currentPage={currentPage}
             pagination={pagination}
@@ -81,7 +87,6 @@ export function RecentListSection<TEntry, TRow>({
 }
 
 interface RecentContentProps<TEntry> {
-  isPending: boolean
   error: Error | null
   entries: TEntry[]
   keyword?: string
@@ -89,15 +94,11 @@ interface RecentContentProps<TEntry> {
 }
 
 function RecentContent<TEntry>({
-  isPending,
   error,
   entries,
   keyword,
   Table,
 }: RecentContentProps<TEntry>): ReactElement {
-  if (isPending) {
-    return <p aria-busy="true" />
-  }
   if (error) {
     return <p role="alert">목록을 불러오지 못했습니다. {error.message}</p>
   }

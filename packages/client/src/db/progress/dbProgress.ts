@@ -55,6 +55,12 @@ export async function paintDbStepIn(transaction: IDBTransaction, label: string):
   }
 }
 
+export function yieldToPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve)
+  })
+}
+
 export async function runChunksWithProgress<T>(
   label: string,
   items: T[],

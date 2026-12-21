@@ -4,9 +4,11 @@ import {
   LEGACY_STORE_REMOVAL_VERSION,
   RECENT_TITLE_SENTENCES_VERSION,
   RETIRED_RELATION_REMOVAL_VERSION,
+  UNIVERSAL_ENTITIES_STORE,
   UNIVERSAL_FLIP_VERSION,
   WORD_VALUE_VERSION,
 } from './consts'
+import { awaitRequest } from './utils'
 import { clearAndBackfillCountLogs } from './countLog/backfill'
 import { clearDbProgressAfter, showDbStep } from './progress/dbProgress'
 import { mergeTitlesIntoRecentSentences } from './documentTitle/mergeTitlesIntoRecentSentences'
@@ -26,6 +28,7 @@ export async function migrateData(
 ): Promise<void> {
   clearDbProgressAfter(transaction)
   showDbStep(UPGRADE_LABEL)
+  await awaitRequest(transaction.objectStore(UNIVERSAL_ENTITIES_STORE).getKey(''))
   if (oldVersion < UNIVERSAL_FLIP_VERSION) {
     await convertToUniversal(transaction, oldVersion)
   }

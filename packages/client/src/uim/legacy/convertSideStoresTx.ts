@@ -1,4 +1,5 @@
 import { BI_RELATIONS_STORE } from '../../db/consts'
+import { showDbStep } from '../../db/progress/dbProgress'
 import { awaitRequest } from '../../db/utils'
 import { RecentDocumentQueue, RecentSentenceQueue, RecentWordQueue } from '../recent/consts'
 import type { RecentQueue, RecentSlot } from '../recent/recentQueueTx'
@@ -31,9 +32,12 @@ const RecentConversions: RecentConversion[] = [
   { queue: RecentDocumentQueue, kind: 'document', legacyKey: 'documentId' },
 ]
 
+const SIDE_PROGRESS_LABEL = '최근 목록과 쌍방관계를 옮기는 중'
+
 export async function convertLegacySideStoresIn(
   transaction: IDBTransaction,
 ): Promise<LegacySideConversionReport> {
+  showDbStep(SIDE_PROGRESS_LABEL)
   let recentSlots = 0
   for (const conversion of RecentConversions) {
     recentSlots += await convertRecentQueueIn(transaction, conversion)
